@@ -1,0 +1,7 @@
+[project]
+name = "wirelens"
+version = "0.1.0"
+description = "WireLens: byte-level packet analysis lab (build, parse, checksum, cleartext)"
+requires-python = ">=3.8"
+dependencies = []
+authors = [{ name = "Abdelrhman Mohamed" }]

@@ -1,0 +1,516 @@
+# Project Plan — WireLens: Byte-Level Packet Analysis Lab (Security in SE)
+
+**Student:** Abdelrhman Mohamed · **ID:** 231027247
+**Course:** Security in SE (AASTMT) · assigned on Google Classroom
+**Due:** Sunday 6 December 2026 · work is organized by tasks, not by dates
+**Hand-in:** one PDF report + one screen-recording link
+**Plan version:** 3
+
+---
+
+## 1. Overview
+
+| Item | Detail |
+|------|--------|
+| **What** | Use Python to build, parse and inspect network frames as raw bytes, and demonstrate two protocol weaknesses: a forgeable checksum and cleartext credentials |
+| **Scope** | The 4 tasks in the TA's Classroom post: Build · Parse · Checksum · Cleartext |
+| **Source docs** | `Module1_Session1_Practical_Guide.md` (Ex 1, 2, 3) · `Module1_Session1_Home_Task.md` (Task 3) |
+| **Background docs** | `Module0_Session5_Practical_Guide.md` (Python reference) · `Module0_Session5_Home_Task.md` (context only) |
+| **Learning reference** | `STUDY_GUIDE.md` |
+
+### Success criteria (definition of done)
+
+- [ ] `build_frame.py` prints `MATCH`; `cmp` prints `IDENTICAL`
+- [ ] `parse_frame.py` prints `b'hello'` for both reference files and flags 1 padding byte in the 60-byte file
+- [ ] `ip_checksum.py` prints `0xf782`, `0x087d`, `0xffff → 0x0000`, `0x097d`
+- [ ] `payload_harvester.py` recovers `USER admin`, `PASS Sup3rS3cr3t!`, `admin:s3cr3t`, shows `vault.lab.local`, and the TLS slot stays unreadable
+- [ ] Every task script prints the signature banner (name, ID, live timestamp)
+- [ ] `scripts/run.sh test` and `scripts/run.sh verify` pass on Windows (Git Bash), WSL and the Ubuntu VM
+- [ ] Recording 7–10 min (target ≈ 8), with voice, every TA-required segment present, link opens for "anyone with the link"
+- [ ] PDF report with name + ID, all code, outputs, screenshots, explanations and the recording link
+- [ ] Submitted on Classroom before Sunday 6 Dec
+
+---
+
+## 2. Environment decisions
+
+### 2.1 Python version: **3.12**
+
+| Reason | Detail |
+|--------|--------|
+| Same version on every stage | Ubuntu 24.04 (WSL and VM) ships **3.12** as `python3`, so Windows, WSL and the VM all run the identical interpreter |
+| Meets the code's minimum | The guide's code needs **3.8+** (`bytes.hex(' ')`) |
+| Mature and supported | Security support until 2028; no new-version surprises |
+
+Pinned in `.python-version` (`3.12`) and declared in `pyproject.toml` (`requires-python = ">=3.8"`, so it still runs on any newer or older-but-supported Python).
+
+| Stage | Command |
+|-------|---------|
+| Windows | `py -3.12` |
+| WSL / Ubuntu VM | `python3` (3.12 on Ubuntu 24.04) |
+
+### 2.2 Workflow: Windows → WSL → Ubuntu VM
+
+```
+ ┌──────── 1. Windows ────────┐      ┌── GitHub ──┐      ┌──── 2. WSL (Ubuntu 24.04) ────┐
+ │ write code · py -3.12      │ push │  private   │clone │ run.sh doctor/setup/test/all  │
+ │ unit tests · Git Bash run  │ ───► │  repo      │ ───► │ Linux checks (cmp/hexdump)    │
+ └────────────────────────────┘      │  wirelens  │      └───────────────────────────────┘
+              ▲                      │            │      ┌──── 3. Ubuntu VM (later) ─────┐
+              │      fixes           │            │clone │ run.sh all · screenshots      │
+              └──────────────────────┤            │ ───► │ recording                     │
+                                     └────────────┘      └───────────────────────────────┘
+                     (+ GitHub Actions runs the tests on every push)
+```
+
+- **WSL:** clone from GitHub into the Linux home (`~/wirelens`), **not** from `/mnt/c/...`. Working on `/mnt/c` is slow and brings back Windows line-ending and permission problems; cloning also rehearses exactly what the VM will do.
+- **Ubuntu VM:** identical steps to WSL. If WSL passes, the VM will too.
+
+### 2.3 Pitfalls of this route and their fixes
+
+| Pitfall | Why it happens | Fix (built into the plan) |
+|---------|----------------|---------------------------|
+| `bad interpreter: /usr/bin/env python3^M` / `$'\r': command not found` | Windows saves CRLF line endings | `.gitattributes` forces LF for `*.py`, `*.sh`; `.editorconfig` sets LF |
+| `Permission denied` on `./scripts/run.sh` | Windows doesn't record the execute bit | `git update-index --chmod=+x scripts/run.sh` once; or call `bash scripts/run.sh` |
+| `UnicodeEncodeError` on Windows | Box-drawing (`═`) and `—` characters when output is piped/redirected with a legacy code page | `run.sh` exports `PYTHONUTF8=1`; `signature.py` reconfigures stdout to UTF-8 |
+| `.bin` files missing or stale | Generated data must not travel through git | `.gitignore` excludes `artifacts/*`; generators recreate them |
+| `.venv` committed | Thousands of OS-specific files | `.gitignore` `.venv/`; fresh venv per machine |
+| Classmates see the solution | Public repo | **Private** repo |
+| `git clone` asks for a password | GitHub doesn't accept account passwords over HTTPS | Personal access token, or `gh auth login` |
+| `ensurepip is not available` | Ubuntu splits `venv` into a separate package | `sudo apt install python3-venv` (checked by `run.sh doctor`) |
+
+---
+
+## 3. Architecture
+
+### 3.1 Data flow
+
+```
+ generators (TA's, unchanged)              task scripts (completed)              output
+ ────────────────────────────              ────────────────────────              ──────
+ make_ref_frame.py ──► ref_frame.bin ───────► build_frame.py ─► built_frame.bin   MATCH
+                    └► ref_frame_padded.bin ► parse_frame.py                      field dump
+                       ref_frame.bin ───────► ip_checksum.py                      checksums
+ make_lab_capture.py ► lab_capture.bin ─────► payload_harvester.py                credentials
+                                                    ▲
+                        signature.py ───────────────┘  banner for all 4 task scripts
+
+ everything above lives in src/ ; every .bin file is written to and read from artifacts/
+```
+
+### 3.2 Repository layout
+
+```
+wirelens/
+├── STUDY_GUIDE.md                  concepts + every task explained (start here)
+├── README.md                       what it is, requirements, setup, how to run, academic notice
+├── SECURITY.md                     lab-only scope, data is fake, safe-use rules
+├── pyproject.toml                  project metadata, requires-python >= 3.8, no dependencies
+├── requirements.txt                "# standard library only" (explicit: nothing to install)
+├── .python-version                 3.12
+├── .gitignore                      venv, artifacts, caches, recordings, report build, secrets
+├── .gitattributes                  LF for .py/.sh/.md, CRLF for .ps1, binary for .bin/.png/.pdf
+├── .editorconfig                   UTF-8, LF, 4-space indent for Python
+│
+├── .github/
+│   └── workflows/
+│       └── ci.yml                  on push: Python 3.12 on ubuntu-latest → run.sh test + verify
+│
+├── src/                            all lab code (flat, exactly like the guide)
+│   ├── signature.py                banner(), footer(), UTF-8 stdout, PACKET_LAB_NO_BANNER switch
+│   ├── make_ref_frame.py           generator — TA's code, unchanged
+│   ├── make_lab_capture.py         generator — TA's code, unchanged
+│   ├── build_frame.py              Task 1
+│   ├── parse_frame.py              Task 2
+│   ├── ip_checksum.py              Task 3
+│   ├── payload_harvester.py        Task 4
+│   └── header_forger.py            optional Task 3 spoofing demo
+│
+├── tests/
+│   ├── __init__.py
+│   ├── helpers.py                  temp workspace: chdir into a temp dir, run generators there
+│   ├── test_generators.py          sizes 59/60/640, slot frame sizes 66/73/116/75/91
+│   ├── test_build_frame.py         build() == ref bytes; length 59; field bytes at key offsets
+│   ├── test_parse_frame.py         boundaries 34/59, payload b'hello', padding detected, flags ACK+PSH
+│   ├── test_ip_checksum.py         0xf782, 0x087d, receiver 0x0000, TTL63 → 0x097d, odd-length padding
+│   ├── test_payload_harvester.py   each slot's summary/payload, credentials found, TLS has no marker
+│   └── expected/                   golden outputs (banner off) the guide says each run must print
+│       ├── task1_build.txt
+│       ├── task2_parse.txt
+│       ├── task2_parse_padded.txt
+│       ├── task3_checksum.txt
+│       └── task4_harvest.txt
+│
+├── scripts/
+│   ├── run.sh                      main runner (bash): doctor · setup · gen · task1–4 · forge · all · test · verify · clean · help
+│   └── run.ps1                     thin Windows wrapper (optional, added later)
+│
+├── artifacts/                      generated at run time (git-ignored)
+│   ├── .gitkeep
+│   └── logs/                       one log file per run.sh all
+│
+├── docs/
+│   ├── PLAN.md                     this file
+│   ├── RECORDING_SCRIPT.md         talking points per recording segment
+│   └── reference/                  the TA's 4 source markdown files, unedited
+│
+└── report/
+    ├── report.md                   report source
+    ├── screenshots/                env-setup.png, t1-build.png, t2-parse.png, t2-parse-padded.png,
+    │                               t3-checksum.png, t4-harvest.png, (t3-forger.png)
+    └── build/                      git-ignored: Packet_Lab_Report_Abdelrhman_Mohamed_231027247.pdf
+```
+
+**Naming decisions**
+
+| Name | Why |
+|------|-----|
+| `src/` | The standard name for source code. Kept **flat** (no package) so each file still runs as `python3 build_frame.py` like the guide, and the TA's starters need no restructuring |
+| `artifacts/` | Standard name for generated build output. Keeps data out of the code folder and out of git |
+| `tests/`, `scripts/`, `docs/`, `report/` | Conventional top-level names any reviewer recognizes |
+| `test_*.py` | The naming `unittest` discovery expects |
+| `make_*`, `*_frame.py` | Kept exactly as the guide names them, so the report and recording match the guide |
+
+### 3.3 How the code runs (working directory rule)
+
+Every script reads and writes its `.bin` files in the **current directory**. So all runs happen inside `artifacts/`, and the code is referenced from `src/`:
+
+```bash
+cd artifacts
+python3 ../src/make_ref_frame.py        # writes artifacts/ref_frame.bin
+python3 ../src/build_frame.py           # reads it, writes artifacts/built_frame.bin
+```
+
+`import signature` still works because Python adds the script's own folder (`src/`) to the import path. `run.sh` does all of this for you.
+
+### 3.4 Files, purpose and functions
+
+| File | Purpose | Functions / main parts | Reads → Writes |
+|------|---------|------------------------|----------------|
+| `signature.py` | One shared identity banner | `banner(task_title)`, `footer(task_title)`; constants `STUDENT = "Abdelrhman Mohamed"`, `STUDENT_ID = "231027247"`, `COURSE`; switches stdout to UTF-8; silent when `PACKET_LAB_NO_BANNER=1` | — |
+| `make_ref_frame.py` | Answer key, Tasks 1–3 | `main()` | → `ref_frame.bin`, `ref_frame_padded.bin` |
+| `make_lab_capture.py` | Fake capture, Task 4 | `ones_complement_sum`, `checksum`, `frame`, `slot`, `dns_query`, `tls_record`, `main` | → `lab_capture.bin` |
+| `build_frame.py` | **Task 1** | `build()` (TODO 1–3), `main()` | `ref_frame.bin` → `built_frame.bin` |
+| `parse_frame.py` | **Task 2** | `mac`, `ipv4`, `parse_ethernet`, `parse_ipv4` (TODO 1–2), `parse_tcp` (TODO 3), `main` (TODO 4) | `ref_frame*.bin` → screen |
+| `ip_checksum.py` | **Task 3** | `ones_complement_sum`, `checksum`, `read_ip_header`, `show_words`, `receiver_check`, `tamper_ttl`, `main` | `ref_frame.bin` → screen |
+| `payload_harvester.py` | **Task 4** | `ipv4`, `carve` (TODO 1–2), `main` | `lab_capture.bin` → screen |
+| `header_forger.py` | Optional Task 3 demo | `recompute` (TODO 1), `save`, `report`, `main` (TODO 2–3) | `ref_frame.bin` → `forged_*.bin` |
+
+**Error handling added to the task scripts** (affects only failure paths, never the expected output):
+missing input file → `SystemExit("<file> not found — run: scripts/run.sh gen")`; file shorter than the headers need → `SystemExit` with the required vs actual length; unknown EtherType/protocol → reported, not crashed (already in the starters).
+
+### 3.5 Signature banner (spec)
+
+```
+══════════════════════════════════════════════════════════════
+  Security in SE · WireLens · Task 1 — Build the Frame
+  Abdelrhman Mohamed · ID 231027247 · run 2026-12-05 21:14:07
+══════════════════════════════════════════════════════════════
+  ... the guide's exact output ...
+──────────────────────────────────────────────────────────────
+  end of Task 1 · Abdelrhman Mohamed
+```
+
+- Printed only by the 4 task scripts (and the optional forger); the generators stay identical to the TA's.
+- Never touches data or comparisons; `MATCH` compares file bytes.
+- Timestamp from `datetime.now()` proves every run is live.
+- `PACKET_LAB_NO_BANNER=1` turns it off, so `verify` can compare against the guide's exact output.
+
+---
+
+## 4. Runner — `scripts/run.sh`
+
+Generated with the **launcher** skill (the one that normally produces `run.ps1`), this time as a bash script. Runs on WSL, the Ubuntu VM, GitHub Actions and Windows Git Bash.
+
+| Command | What it does |
+|---------|--------------|
+| `run.sh doctor` | Checks Python ≥ 3.8 (expects 3.12), `venv` module, `cmp`, `hexdump`, `strings`, git; prints a pass/fail table |
+| `run.sh setup` | Creates `.venv` with the chosen Python and activates it for the run |
+| `run.sh gen` | Runs both generators inside `artifacts/` |
+| `run.sh task1` | Build frame → `cmp` → `hexdump -C` |
+| `run.sh task2` | Parse `ref_frame.bin`, then `ref_frame_padded.bin` |
+| `run.sh task3` | Checksum inspection |
+| `run.sh task4` | Payload harvester (+ `strings -n 4` cross-check) |
+| `run.sh forge` | Optional `header_forger.py` |
+| `run.sh all` | `doctor → gen → task1 → task2 → task3 → task4`, output also saved to `artifacts/logs/run-<timestamp>.log` |
+| `run.sh test` | `python3 -m unittest discover -s tests -v` |
+| `run.sh verify` | Runs every task with the banner off and `diff`s against `tests/expected/` |
+| `run.sh clean` | Empties `artifacts/` (keeps `.gitkeep`) |
+| `run.sh help` | Usage |
+
+**Script behaviors:** `set -euo pipefail`; all paths resolved from the script's own location (works from any folder); `PYTHONUTF8=1`; refuses to run as root; coloured `[PASS]/[FAIL]` lines; non-zero exit on any failure so CI fails loudly.
+
+---
+
+## 5. Testing strategy
+
+| Layer | Tool | What it proves | Runs on |
+|-------|------|----------------|---------|
+| Unit tests | `unittest` (standard library — nothing to install) | Each function returns the right bytes/values | Windows, WSL, VM, CI |
+| Golden-output tests | `run.sh verify` + `diff` vs `tests/expected/` | Each script prints **exactly** what the guide shows | WSL, VM, CI |
+| Independent byte checks | `cmp`, `hexdump -C`, `strings -n 4` | Results confirmed by tools you didn't write | WSL, VM |
+| Continuous integration | GitHub Actions `ci.yml` | Nothing breaks on push; proves it runs on clean Linux | Every push |
+
+### Test matrix
+
+| Test file | Cases |
+|-----------|-------|
+| `test_generators.py` | ref 59 B, padded 60 B with last byte `00`, capture 640 B, slot frame sizes 66/73/116/75/91 |
+| `test_build_frame.py` | `build()` equals `ref_frame.bin`; length 59; byte 14 = `0x45`; bytes 16–17 = 45; byte 46 = `0x50`; byte 47 = `0x18` |
+| `test_parse_frame.py` | `parse_ipv4` returns `(6, 34, 59)`; payload `b'hello'` for both files; padding note printed for the 60-byte file; flags text `ACK+PSH` |
+| `test_ip_checksum.py` | zeroed sum `0xf782`; checksum `0x087d`; receiver complement `0x0000`; TTL 63 → `0x097d`; odd-length input padded |
+| `test_payload_harvester.py` | slot 0–2 TCP summaries; slot 3 UDP; credentials in slots 0, 1, 2; Basic decodes to `admin:s3cr3t`; slot 4 contains no marker |
+
+Tests run the generators in a **temporary folder**, so they never depend on, or overwrite, your real `artifacts/`.
+
+---
+
+## 6. Security behaviours
+
+| Area | Behaviour |
+|------|-----------|
+| Scope | Tools read only local, generated files; nothing is sent or captured from a network. Stated in `SECURITY.md` and the README |
+| Data | All credentials in the capture are **fake lab values**; documented as such |
+| Privileges | No `sudo` / root needed; `run.sh` refuses to run as root |
+| Repository | **Private**; no tokens, `.env` or personal data committed (`.gitignore` covers `.env`, `*.key`, `*.pem`) |
+| Large/private media | Recordings (`*.mp4`, `*.mkv`) and the built PDF are git-ignored; the video lives on Drive |
+| Shell safety | `set -euo pipefail`, quoted variables, no `eval`, paths anchored to the repo |
+| Input safety | Scripts check file existence and minimum length before slicing; clear `SystemExit` messages |
+| Screen hygiene | Before screenshots/recording: no tokens, passwords, emails or notifications visible |
+| Academic integrity | README states the work is individual coursework; repo stays private until grading ends |
+
+---
+
+## 7. Tools, technologies and libraries
+
+| Category | Choice | Used for |
+|----------|--------|----------|
+| Language | **Python 3.12** (compatible ≥ 3.8) | All scripts and tests |
+| Libraries | Standard library only: `struct`, `sys`, `os`, `base64`, `hashlib`, `datetime`, `unittest`, `tempfile`, `contextlib`, `io` | Packing, CLI, decoding, generator data, timestamps, tests |
+| Version control | Git + **private** GitHub repo | Transfer Windows → WSL → VM, history |
+| CI | GitHub Actions (`ubuntu-latest`, Python 3.12) | Automatic test run on every push |
+| Shell | Bash (`run.sh`) · Git Bash on Windows | Running everything |
+| Linux test OS | WSL with Ubuntu 24.04 | Linux verification before the VM |
+| Final run OS | Ubuntu 24.04 in VirtualBox | Final runs, screenshots, recording |
+| Linux tools | `cmp` (diffutils), `hexdump` (`bsdextrautils`), `strings` (`binutils`), `diff` | Independent checks, golden tests |
+| Recording | **Windows Snipping Tool** (see §10) | Screen + voice |
+| Hosting | Google Drive (same account as Classroom) | Recording link |
+| Report | Markdown → PDF (see §11) | Final PDF |
+
+---
+
+## 8. Prerequisites checklist
+
+### Windows
+- [ ] Python 3.12 — `py -3.12 --version`
+- [ ] Git (includes Git Bash) — `git --version`
+- [ ] GitHub account; private repo `wirelens` created; token or `gh` login ready
+- [ ] Snipping Tool up to date (Microsoft Store) — the record button with microphone is available
+
+### WSL
+- [ ] `wsl --install -d Ubuntu-24.04` (if not already installed)
+- [ ] `sudo apt update && sudo apt install -y python3 python3-venv git bsdextrautils binutils diffutils`
+- [ ] `python3 --version` → 3.12.x
+- [ ] Git sign-in ready inside WSL
+
+### Ubuntu VM (later)
+- [ ] Ubuntu 24.04 in VirtualBox, Guest Additions installed; 4 GB RAM / 2 CPUs
+- [ ] Same `apt` packages as WSL
+- [ ] Terminal font 14–16 pt for readable video
+
+---
+
+## 9. Task breakdown with checklists
+
+### Phase 0 — Repository scaffold (Windows)
+- [ ] Create private repo `wirelens`; clone on Windows
+- [ ] Add root files: `README.md`, `SECURITY.md`, `pyproject.toml`, `requirements.txt`, `.python-version`, `.gitignore`, `.gitattributes`, `.editorconfig`
+- [ ] Create folders: `src/`, `tests/expected/`, `scripts/`, `artifacts/` (+ `.gitkeep`), `docs/reference/`, `report/screenshots/`, `.github/workflows/`
+- [ ] `STUDY_GUIDE.md` at the repo root; `PLAN.md` in `docs/`; the 4 TA files in `docs/reference/`
+- [ ] `py -3.12 -m venv .venv` → `.venv\Scripts\activate`
+- [ ] Commit `chore: project scaffold` → push
+
+### Phase 1 — Generators + signature
+- [ ] `src/make_ref_frame.py`, `src/make_lab_capture.py` copied **unchanged**
+- [ ] `src/signature.py` (`banner`, `footer`, UTF-8, `PACKET_LAB_NO_BANNER`)
+- [ ] Run generators in `artifacts/`: 59 B, 60 B, 640 B with slots 66/73/116/75/91
+- [ ] `tests/helpers.py`, `tests/test_generators.py` pass
+- [ ] Commit `feat: generators and signature banner`
+
+### Phase 2 — Runner
+- [ ] Generate `scripts/run.sh` with the launcher skill (bash): all commands in §4
+- [ ] `git update-index --chmod=+x scripts/run.sh`
+- [ ] `bash scripts/run.sh doctor` and `gen` work in Git Bash
+- [ ] Commit `build: add run.sh runner`
+
+### Phase 3 — Task 1: Build the frame
+- [ ] `src/build_frame.py` from the starter; TODO 1 (TCP pack), TODO 2 (`version_ihl`, `total_length`), TODO 3 (concatenate)
+- [ ] Banner/footer + file-missing handling
+- [ ] `run.sh task1` → `built 59 bytes`, `MATCH`
+- [ ] `tests/test_build_frame.py` passes; `tests/expected/task1_build.txt` added
+- [ ] Commit `feat(task1): build reference frame`
+
+### Phase 4 — Task 2: Parse the frame
+- [ ] `src/parse_frame.py` from the starter; TODO 1 (nibbles), TODO 2 (boundaries), TODO 3 (data offset + flag names), TODO 4 (payload slice)
+- [ ] Banner/footer + error handling
+- [ ] `run.sh task2` → `b'hello'` twice, padding line on the 60-byte file
+- [ ] Every printed field checked against STUDY_GUIDE §A3
+- [ ] `tests/test_parse_frame.py` passes; both expected files added
+- [ ] Commit `feat(task2): parse frame outside-in`
+
+### Phase 5 — Task 3: Checksum inspection
+- [ ] `src/ip_checksum.py` written from scratch to the STUDY_GUIDE Task 3 requirements (IHL-based length, 10 words, sum, match, receiver check, TTL 63)
+- [ ] Banner/footer
+- [ ] `run.sh task3` → `0xf782`, `0x087d`, `0xffff → 0x0000`, `0x097d`
+- [ ] `tests/test_ip_checksum.py` passes; expected file added
+- [ ] *(Optional)* `src/header_forger.py` → `forged_spoof.bin  src 10.0.0.99 … valid`; `run.sh forge`
+- [ ] Commit `feat(task3): IPv4 checksum inspection`
+
+### Phase 6 — Task 4: Cleartext detection
+- [ ] `src/payload_harvester.py` from the starter; TODO 1 (ports + payload start), TODO 2 (end at `14 + total_length`, summary)
+- [ ] Banner/footer + error handling
+- [ ] `run.sh task4` → `USER admin`, `PASS Sup3rS3cr3t!`, `admin:s3cr3t`, `vault.lab.local`, TLS unreadable
+- [ ] `tests/test_payload_harvester.py` passes; expected file added
+- [ ] Commit `feat(task4): payload harvester`
+
+### Phase 7 — Quality gate (Windows)
+- [ ] `run.sh test` — all green
+- [ ] `run.sh verify` — no diff
+- [ ] `run.sh all` — completes, log written
+- [ ] `.github/workflows/ci.yml` added; push → Actions tab shows green
+- [ ] README finished (setup for Windows/WSL/VM, run commands, test commands)
+- [ ] Commit `ci: add GitHub Actions` → push
+
+### Phase 8 — WSL verification
+- [ ] `git clone` into `~/wirelens` (Linux home, not `/mnt/c`)
+- [ ] `bash scripts/run.sh doctor` → all pass
+- [ ] `run.sh setup` → `run.sh test` → `run.sh verify` → `run.sh all`
+- [ ] `cmp` prints `IDENTICAL`; `hexdump -C` and `strings -n 4` show the expected text
+- [ ] Any fix → back to Windows, commit, push, `git pull` in WSL
+
+### Phase 9 — Ubuntu VM verification (later)
+- [ ] Same steps as Phase 8 inside the VM
+- [ ] Fresh `run.sh clean && run.sh gen` before screenshots and recording
+
+### Phase 10 — Screenshots (VM; WSL if the VM isn't ready)
+- [ ] `env-setup.png` — `run.sh doctor` table + `python3 --version`
+- [ ] `t1-build.png` — banner, `MATCH`, `IDENTICAL`
+- [ ] `t2-parse.png` — full parse of `ref_frame.bin`
+- [ ] `t2-parse-padded.png` — padded run with the padding line
+- [ ] `t3-checksum.png` — all four values
+- [ ] `t4-harvest.png` — credentials and decoded Basic auth
+- [ ] *(Optional)* `t3-forger.png`, `tests-pass.png` (`run.sh test`)
+- [ ] Each screenshot shows the banner with name, ID and timestamp
+
+### Phase 11 — Recording (see §10)
+- [ ] Write `docs/RECORDING_SCRIPT.md`
+- [ ] Rehearse once; time each segment
+- [ ] Record → review audio and readability → upload to Drive → share "Anyone with the link" → test in a private window
+
+### Phase 12 — Report PDF (see §11)
+- [ ] `report/report.md` following §11.1
+- [ ] Insert code, outputs, screenshots, explanations, recording link
+- [ ] Export PDF into `report/build/`; open and check every page
+
+### Phase 13 — Submit
+- [ ] Upload the PDF to Classroom; paste the recording link
+- [ ] **Turn in**; status shows "Turned in"
+- [ ] Final `git push`; tag `v1.0-submitted`
+
+---
+
+## 10. Recording plan
+
+### 10.1 Approach
+Record the **walkthrough and runs**, not the typing. For each task: scroll through the finished script giving a short overview of what it does and which TODOs were filled, run it, and explain the key lines of the output. This meets the TA's rule against "only final results", because the code and the reasoning are on screen.
+
+### 10.2 Time budget — target ≈ 8 minutes, hard cap 10
+
+| # | Segment (TA's required order) | On screen | Target | Max |
+|---|-------------------------------|-----------|-------:|----:|
+| 1 | Introduction | Repo tree, one line on what will be shown | 0:30 | 0:45 |
+| 2 | Task 1 — Build | Overview of `build_frame.py` → run → `MATCH` → `cmp` | 1:30 | 2:00 |
+| 3 | Task 2 — Parse + main fields | Overview of `parse_frame.py` → both runs → key fields and the header chain | 2:00 | 2:30 |
+| 4 | Task 3 — Checksum + what it verifies | Overview of `ip_checksum.py` → run → checksum, receiver check, TTL edit → valid ≠ trustworthy | 1:30 | 2:00 |
+| 5 | Task 4 — Payload analysis | Overview of `payload_harvester.py` → run → what each slot reveals | 1:30 | 1:45 |
+| 6 | Why cleartext is a risk | The password and decoded Basic auth vs the unreadable TLS slot | 0:30 | 0:30 |
+| 7 | Summary (required by the TA) | One or two sentences in your own words on what you learned | 0:30 | 0:30 |
+| | **Total** | | **≈ 8:00** | **10:00** |
+
+Keeping it short: show code as an overview (scroll + one sentence per TODO), don't read every printed line, and skip `hexdump` on camera (it is in the screenshots). If the TA gives a length, scale every segment by the same ratio.
+
+### 10.3 Recording tools (no OBS)
+
+| Tool | Where | Voice | Pros | Cons |
+|------|-------|:-----:|------|------|
+| **Windows Snipping Tool** (Record) | Windows 11, built in | ✅ mic | Zero install; select any region (the VM or WSL terminal window); saves MP4 | Basic: no pause/edit |
+| Clipchamp (Win 11 built in) | Windows | ✅ mic | Records screen + mic and lets you trim, join and export 1080p free | Screen recordings capped at 30 min each; more steps |
+| Xbox Game Bar (`Win + Alt + R`) | Windows | ✅ mic | Built in, one shortcut | Records one app window only; can't capture the desktop |
+| ShareX | Windows, free install | ✅ mic | Region recording, hotkeys, MP4 | Needs setup (FFmpeg, audio device) |
+| SimpleScreenRecorder | Inside Ubuntu VM | ⚠️ | Native Linux | VM audio passthrough must be configured; slows the VM |
+| Loom (free) | Browser | ✅ | Instant link | Free plan limited to 5-minute videos — too short |
+
+**Recommendation: Windows Snipping Tool** to record, and **Clipchamp** only if you need to trim or join segments afterwards. Both are already on Windows 11, and recording from Windows keeps the VM fast.
+
+**Steps (Snipping Tool):**
+1. Open Snipping Tool → switch to the **video camera** (Record) mode.
+2. Turn the **microphone** on (and system audio off).
+3. **New** → drag a box around the VM window (or the WSL terminal).
+4. Make a 10-second test → play it back → check voice and text readability.
+5. Record each segment (stop/start between segments is fine; join them in Clipchamp if needed).
+6. Upload the MP4 to Google Drive → **Share** → *Anyone with the link* → *Viewer* → copy the link.
+
+### 10.4 Recording checklist
+- [ ] `run.sh clean && run.sh gen` just before recording
+- [ ] `clear` the terminal before each task
+- [ ] Banner visible at the start of every run
+- [ ] Speak in your own words; don't read the study guide aloud
+- [ ] No tokens, passwords, emails or notifications on screen
+
+---
+
+## 11. Report plan (PDF)
+
+### 11.1 Layout
+
+1. **Cover** — course, assignment title, Abdelrhman Mohamed, ID 231027247, date, recording link
+2. **Objective** — the five skills from the TA's post
+3. **Environment** — OS (Windows → WSL → Ubuntu VM), Python 3.12, tools, repo tree
+4. **Background** — frame diagram, header tables, next-layer chain (short)
+5. **Task 1 — Build** — approach · code · output · screenshot · `cmp` result
+6. **Task 2 — Parse** — approach · code · both outputs · screenshots · header chain and padding explained
+7. **Task 3 — Checksum** — algorithm · code · output · screenshot · *why valid ≠ trustworthy*
+8. **Task 4 — Cleartext** — approach · code · output · screenshot · *cleartext vs encrypted, why HTTPS/TLS*
+9. **Testing** — test matrix, `run.sh test` / `verify` results, CI badge/screenshot
+10. **Conclusion** — what was learned
+11. **Appendix** — run instructions, optional `header_forger.py` output
+
+### 11.2 PDF tool — options
+
+| Option | Pros | Cons |
+|--------|------|------|
+| **Markdown → PDF with Pandoc** | Report lives in the repo next to the code; clean code blocks; rebuild any time | One-time install (Pandoc + a PDF engine) |
+| Word / Google Docs → Export PDF | Familiar; easy screenshot placement | Code formatting is manual; lives outside the repo |
+
+**Recommendation:** Markdown → PDF, so the report is rebuilt from the repo after any fix.
+
+---
+
+## 12. Risks and mitigations
+
+| Risk | Impact | Mitigation |
+|------|--------|------------|
+| Output differs from the guide | Task looks wrong | `run.sh verify` golden diff before every recording |
+| CRLF / execute-bit issues on Linux | Scripts fail on WSL/VM | `.gitattributes`, `.editorconfig`, `git update-index --chmod=+x` |
+| Unicode error on Windows | Banner crashes when piped | `PYTHONUTF8=1` + UTF-8 stdout in `signature.py` |
+| No voice in the recording | TA requires voice | Snipping Tool mic on; 10-second test first |
+| Recording too long or unbalanced | Weak presentation | Per-segment targets and caps in §10.2; one timed rehearsal |
+| Drive link not accessible | TA can't open it | "Anyone with the link"; test in a private window |
+| Public repo | Others copy the work | Private repo |
+| VM not ready in time | No VM screenshots | WSL is a full Ubuntu 24.04; record and screenshot there instead |
+
+---
+
+## 13. Open questions for the TA
+- [ ] Recording length (blank in the post) — default 7–10 min (target ≈ 8)
+- [ ] Should the `.py` files also be attached separately, or only inside the PDF?
