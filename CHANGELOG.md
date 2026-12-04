@@ -2,6 +2,31 @@
 
 One entry per phase of [PLAN.md](PLAN.md) §9, newest first. Until Phase 7 (when CI arrives), phases reach `main` without pull requests, so this file is the record of what each phase delivered and how it was verified.
 
+## Phase 6: Task 4, cleartext payloads
+
+Branch `feat/phase-6-payload-harvester`.
+
+- `src/payload_harvester.py` is the TA's starter, extracted byte-for-byte, with its 2 TODOs filled in:
+  - ports from the first 4 transport bytes; payload start from the TCP data offset, or `+ 8` for UDP; other protocols reported
+  - payload ends at `14 + total_length`, never at the end of the 128-byte slot
+- Added the banner/footer and clear exits for a missing file or a capture shorter than one slot. Three more failure cases are reported without stopping the walk:
+  - a total length that runs past its slot
+  - trailing bytes that don't fill a slot
+  - a Basic token that isn't valid base64 (the starter's decode line now sits in a `try`)
+- With the banner off, the output is identical to the Home Task's 23-line expected run. `tests/expected/task4_harvest.txt` is that block, taken from the guide.
+- `tests/helpers.guide_block()` now keeps a leading blank line when it is real output inside the block.
+- `tests/test_payload_harvester.py`:
+  - the PLAN §5 row: slots 0–2 TCP, slot 3 UDP, credentials in slots 0–2, `admin:s3cr3t`, no marker in slot 4
+  - TCP options moving the payload start, and payloads that never include slot slack
+  - the exact guide output and the failure paths
+- `PLAN.md`: Phase 6 and two success criteria (harvester, banner in every task script) ticked.
+- Verified:
+  - `run.sh task4` recovers `USER admin`, `PASS Sup3rS3cr3t!`, `admin:s3cr3t` and `vault.lab.local`; the TLS slot stays unreadable.
+  - `strings -n 4` agrees.
+  - `run.sh verify` → 6 checked, 0 failed.
+  - `run.sh all` finishes with no `[SKIP]`.
+  - `run.sh test` → `Ran 92 tests … OK`.
+
 ## Docs: plan at the root, study guide kept local
 
 Branch `docs/plan-to-root`.
