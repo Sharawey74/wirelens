@@ -1,0 +1,74 @@
+# CLAUDE.md
+
+Guidance for Claude Code in this repository. `docs/PLAN.md` is the source of truth: when a request conflicts with it, stop and ask.
+
+## Project
+
+WireLens is a Security in SE coursework lab. Python scripts build, parse and inspect Ethernet/IPv4/TCP frames as raw bytes. It has 4 tasks: Build, Parse, Checksum and Cleartext. The work moves through the phases in PLAN §9, one phase at a time.
+
+## Environment (Windows)
+
+- Run Python as `python3.12` or `.venv\Scripts\python.exe`. Never use plain `python`, which is 3.10. There is no `py` launcher.
+- Code must run on **Python ≥ 3.8**, with the **standard library only**. Nothing 3.9+: no `str.removeprefix`, no `list[int]` hints, no `match`, no `zoneinfo`.
+- Avast sets `SSLKEYLOGFILE` system-wide, which crashes pip/ssl with "no OPENSSL_Applink". Clear it for that one command only: `Remove-Item Env:SSLKEYLOGFILE`.
+- Git identity is set globally. Don't change it.
+
+## Working-directory rule (PLAN §3.3)
+
+Scripts read and write `.bin` files in the **current directory**. Run them from `artifacts/` and call the code in `src/`:
+
+```bash
+cd artifacts
+python3.12 ../src/make_ref_frame.py
+python3.12 ../src/make_lab_capture.py
+```
+
+Expected output: `ref_frame.bin` 59 B, `ref_frame_padded.bin` 60 B, `lab_capture.bin` 640 B (slot frames 66/73/116/75/91).
+
+## Code rules
+
+- `src/` stays flat, not a package, so each script runs like in the guide.
+- `src/make_ref_frame.py` and `src/make_lab_capture.py` are the TA's code, **byte-identical** to the `@generator` blocks in `docs/reference/`. Never edit them, not even comments. They don't use the banner.
+- Task scripts (and the optional forger) call `signature.banner(title)` first and `signature.footer(title)` last. `PACKET_LAB_NO_BANNER=1` silences both, for golden-output comparison.
+- Error handling only touches failure paths. Expected output must match the guide exactly.
+- Don't edit `STUDY_GUIDE.md`, `docs/PLAN.md` or anything in `docs/reference/` unless the user asks.
+- Don't commit `.bin` files, `.venv/`, secrets, recordings or the built PDF. `.gitignore` already covers them.
+
+## Tests
+
+```bash
+python3.12 -m unittest discover -s tests -v
+```
+
+- Run from the repo root.
+- Tests use `tests/helpers.temp_workspace()`, which runs the generators in a temp folder and never touches `artifacts/`.
+- One `test_<script>.py` per script, following the PLAN §5 matrix.
+- Golden outputs (banner off) go in `tests/expected/`.
+
+## Git
+
+- Use the **git-workflow** skill. One branch per phase, `feat/phase-<n>-<topic>`, cut from `main`.
+- Commits: Conventional Commits, staged by path, one commit per file (or up to 4 when one identical change spans them).
+- **No AI attribution**: no `Co-Authored-By`, no "Generated with", in any commit.
+- Run `gitflow.sh lint main` before handing over.
+- **No pull requests until the last 3 phases (11 recording, 12 report, 13 submit).** Until then, finish a phase by giving the user two commands. Don't run them:
+  ```powershell
+  git push -u origin <branch>
+  git push origin <branch>:main
+  ```
+  From Phase 11 on, use the skill's normal PR handover.
+- Never push, merge or delete a branch yourself.
+- Add a line per finished phase to `CHANGELOG.md`, in the same branch.
+
+## Map
+
+| Path | What |
+|------|------|
+| `docs/PLAN.md` | Plan: layout §3.2, files §3.4, banner §3.5, runner §4, tests §5, phases §9 |
+| `docs/reference/` | The TA's 4 source files, unedited |
+| `STUDY_GUIDE.md` | Concepts and every task explained |
+| `src/` | Generators, `signature.py`, task scripts |
+| `tests/` | `unittest` suite, `helpers.py`, `expected/` golden outputs |
+| `scripts/` | `run.sh` (Phase 2) |
+| `artifacts/` | Generated `.bin` files and logs (git-ignored) |
+| `CHANGELOG.md` | One entry per phase. It replaces PR descriptions until Phase 11 |
