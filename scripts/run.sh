@@ -27,6 +27,7 @@ VERIFY_CASES=(
     "task2_parse.txt|$TASK2A"
     "task2_parse_padded.txt|$TASK2B"
     "task3_checksum.txt|$TASK3"
+    "task3_forge.txt|$FORGE"
     "task4_harvest.txt|$TASK4"
 )
 # ────────────────────────────────────────────────────────────────────────────
