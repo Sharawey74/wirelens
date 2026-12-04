@@ -2,6 +2,19 @@
 
 One entry per phase of [PLAN.md](PLAN.md) §9, newest first. Until Phase 7 (when CI arrives), phases reach `main` without pull requests, so this file is the record of what each phase delivered and how it was verified.
 
+## Phase 10: Screenshots
+
+On `docs/phase-10-12-report` (PR #2). Taken in the Ubuntu VM after `clean` and `gen`; saved unedited in `report/screenshots/`. Some keep the VMware window frame, some are the maximised terminal only.
+
+- `env-setup.png`: `doctor`, every line `[PASS]`, Python 3.12.3.
+- `t1-build.png`: banner, `built 59 bytes`, `MATCH`, `IDENTICAL`, the hexdump ending in `hello`.
+- `t2-parse.png`, `t2-parse-padded.png`: all four layers, `b'hello'`, and for the 60-byte frame the padding line.
+- `t3-checksum.png`: `0xf782`, `0x087d`, `0xffff -> 0x0000`, `0x097d`.
+- `t4-harvest.png`: `USER admin`, `PASS Sup3rS3cr3t!`, `decoded credentials: 'admin:s3cr3t'`, `vault.lab.local`, the unreadable TLS slot, and the `strings -n 4` cross-check.
+- Optional: `t3-forger.png` (`forged_spoof.bin`, source `10.0.0.99`, checksum valid) and `tests-pass.png` (`Ran 92 tests … OK`).
+- Every task screenshot carries the banner with name, ID and run timestamp. The `.gitkeep` placeholder is gone.
+- `PLAN.md`: Phase 10 ticked.
+
 ## Phase 9: Ubuntu VM verification
 
 No branch and no PR: it ran `main` as-is and found nothing to fix. Recorded on `docs/phase-10-12-report` (PR #2).
