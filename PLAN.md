@@ -333,7 +333,15 @@ Tests run the generators in a **temporary folder**, so they never depend on, or 
 
 ## 9. Task breakdown with checklists
 
-**Git:** each phase gets its own branch cut from `main` and follows the git-workflow skill: Conventional Commits, one commit per file. So a phase's "Commit" line names its main commit, not its only one. Phases 1–6 reach `main` by a direct fast-forward push (`git push origin <branch>:main`). **From Phase 7, when CI arrives, every phase goes through a pull request.** `CHANGELOG.md` records each phase.
+**Git:** each phase gets its own branch cut from `main` and follows the git-workflow skill: Conventional Commits, one commit per file. So a phase's "Commit" line names its main commit, not its only one. Phases 1–6 reached `main` by a direct fast-forward push (`git push origin <branch>:main`). From Phase 7, `main` changes only through a pull request, but **only phases that change files get one**:
+
+| PR | Phases | Branch | What it carries |
+|---|---|---|---|
+| #1 | 7 | `ci/phase-7-quality-gate` | CI, finished README |
+| #2 | 10 + 11 + 12, with the results of 8 and 9 | `docs/phase-10-12-report` | screenshots, recording script, report source; PLAN/CHANGELOG ticks for 8–12 |
+| only if needed | a bug found in 8 or 9 | `fix/<topic>` | the code fix, so CI checks it before WSL/VM `git pull` it |
+
+Phases 8 and 9 only run what is already on `main`, and Phase 13 is a tag, so none of them gets a PR of its own. `CHANGELOG.md` records each phase.
 
 ### Phase 0 — Repository scaffold (Windows)
 - [x] Create private repo `wirelens`; clone on Windows
@@ -390,22 +398,25 @@ Tests run the generators in a **temporary folder**, so they never depend on, or 
 - [x] `run.sh test` — all green (92 tests)
 - [x] `run.sh verify` — no diff (6 golden files)
 - [x] `run.sh all` — completes, log written
-- [ ] `.github/workflows/ci.yml` added (two jobs, see §3.2); push → Actions tab shows green — added; green pending the PR's first run
+- [ ] `.github/workflows/ci.yml` added (two jobs, see §3.2); push → Actions tab shows green. On the first run, "Lab on Python 3.12" was green (92 tests, 6/6 golden, real `hexdump`/`strings`). "Unit tests on Python 3.8" stopped at run.sh's root refusal (containers run as root), so it now runs as an unprivileged user; green pending the rerun
 - [x] README finished (setup for Windows/WSL/VM, run commands, test commands, CI badge)
-- [ ] Commit `ci: add GitHub Actions`; this phase opens the first pull request (PRs from here on) — committed on `ci/phase-7-quality-gate`; PR to open and merge
+- [ ] Commit `ci: add GitHub Actions`; open PR #1 and merge it (merge commit) once both jobs are green. Opened as PR #1 from `ci/phase-7-quality-gate`
 
 ### Phase 8 — WSL verification
 - [ ] `git clone` into `~/wirelens` (Linux home, not `/mnt/c`)
 - [ ] `bash scripts/run.sh doctor` → all pass
 - [ ] `run.sh setup` → `run.sh test` → `run.sh verify` → `run.sh all`
 - [ ] `cmp` prints `IDENTICAL`; `hexdump -C` and `strings -n 4` show the expected text
-- [ ] Any fix → back to Windows, commit, push, `git pull` in WSL
+- [ ] Any fix → on Windows: a `fix/<topic>` branch and PR, CI green, merge → `git pull` in WSL
+- [ ] **No PR for this phase.** Results go into PR #2 (PLAN ticks + CHANGELOG)
 
 ### Phase 9 — Ubuntu VM verification (later)
 - [ ] Same steps as Phase 8 inside the VM
 - [ ] Fresh `run.sh clean && run.sh gen` before screenshots and recording
+- [ ] **No PR for this phase**, same as Phase 8
 
 ### Phase 10 — Screenshots (VM; WSL if the VM isn't ready)
+- [ ] Start branch `docs/phase-10-12-report` from `main`; Phases 10–12 all commit to it (PR #2)
 - [ ] `env-setup.png` — `run.sh doctor` table + `python3 --version`
 - [ ] `t1-build.png` — banner, `MATCH`, `IDENTICAL`
 - [ ] `t2-parse.png` — full parse of `ref_frame.bin`
@@ -424,11 +435,12 @@ Tests run the generators in a **temporary folder**, so they never depend on, or 
 - [ ] `report/report.md` following §11.1
 - [ ] Insert code, outputs, screenshots, explanations, recording link
 - [ ] Export PDF into `report/build/`; open and check every page
+- [ ] Tick Phases 8–12 here and add their CHANGELOG entries; open PR #2, CI green, merge
 
 ### Phase 13 — Submit
 - [ ] Upload the PDF to Classroom; paste the recording link
 - [ ] **Turn in**; status shows "Turned in"
-- [ ] Final `git push`; tag `v1.0-submitted`
+- [ ] Tag the submitted state on `main`: `git tag -a v1.0-submitted -m "submitted"` → `git push origin v1.0-submitted`. **No PR**: a tag changes no files
 
 ---
 
