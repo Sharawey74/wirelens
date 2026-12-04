@@ -46,14 +46,14 @@ Pinned in `.python-version` (`3.12`) and declared in `pyproject.toml` (`requires
 
 | Stage | Command |
 |-------|---------|
-| Windows | `py -3.12` |
+| Windows | `python3.12` (uv-managed 3.12.12 in `~\.local\bin`; **not** `python`, which is 3.10) |
 | WSL / Ubuntu VM | `python3` (3.12 on Ubuntu 24.04) |
 
 ### 2.2 Workflow: Windows → WSL → Ubuntu VM
 
 ```
  ┌──────── 1. Windows ────────┐      ┌── GitHub ──┐      ┌──── 2. WSL (Ubuntu 24.04) ────┐
- │ write code · py -3.12      │ push │  private   │clone │ run.sh doctor/setup/test/all  │
+ │ write code · python3.12    │ push │  private   │clone │ run.sh doctor/setup/test/all  │
  │ unit tests · Git Bash run  │ ───► │  repo      │ ───► │ Linux checks (cmp/hexdump)    │
  └────────────────────────────┘      │  wirelens  │      └───────────────────────────────┘
               ▲                      │            │      ┌──── 3. Ubuntu VM (later) ─────┐
@@ -302,7 +302,7 @@ Tests run the generators in a **temporary folder**, so they never depend on, or 
 ## 8. Prerequisites checklist
 
 ### Windows
-- [ ] Python 3.12 — `py -3.12 --version`
+- [ ] Python 3.12 — `python3.12 --version` (installed via uv; there is no `py` launcher)
 - [ ] Git (includes Git Bash) — `git --version`
 - [ ] GitHub account; private repo `wirelens` created; token or `gh` login ready
 - [ ] Snipping Tool up to date (Microsoft Store) — the record button with microphone is available
@@ -327,7 +327,7 @@ Tests run the generators in a **temporary folder**, so they never depend on, or 
 - [ ] Add root files: `README.md`, `SECURITY.md`, `pyproject.toml`, `requirements.txt`, `.python-version`, `.gitignore`, `.gitattributes`, `.editorconfig`
 - [ ] Create folders: `src/`, `tests/expected/`, `scripts/`, `artifacts/` (+ `.gitkeep`), `docs/reference/`, `report/screenshots/`, `.github/workflows/`
 - [ ] `STUDY_GUIDE.md` at the repo root; `PLAN.md` in `docs/`; the 4 TA files in `docs/reference/`
-- [ ] `py -3.12 -m venv .venv` → `.venv\Scripts\activate`
+- [ ] `python3.12 -m venv .venv` → `.venv\Scripts\Activate.ps1`
 - [ ] Commit `chore: project scaffold` → push
 
 ### Phase 1 — Generators + signature
