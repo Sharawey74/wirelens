@@ -51,12 +51,12 @@ python3.12 -m unittest discover -s tests -v
 - Commits: Conventional Commits, staged by path, one commit per file (or up to 4 when one identical change spans them).
 - **No AI attribution**: no `Co-Authored-By`, no "Generated with", in any commit.
 - Run `gitflow.sh lint main` before handing over.
-- **No pull requests until the last 3 phases (11 recording, 12 report, 13 submit).** Until then, finish a phase by giving the user two commands. Don't run them:
+- **No pull requests before Phase 7**, the quality-gate phase that adds CI (`.github/workflows/ci.yml`). For Phases 2–6, finish a phase by giving the user two commands. Don't run them:
   ```powershell
   git push -u origin <branch>
   git push origin <branch>:main
   ```
-  From Phase 11 on, use the skill's normal PR handover.
+  From Phase 7 on, every phase goes through a PR, using the skill's normal handover.
 - Never push, merge or delete a branch yourself.
 - Add a line per finished phase to `CHANGELOG.md`, in the same branch.
 
@@ -71,4 +71,4 @@ python3.12 -m unittest discover -s tests -v
 | `tests/` | `unittest` suite, `helpers.py`, `expected/` golden outputs |
 | `scripts/` | `run.sh` (Phase 2) |
 | `artifacts/` | Generated `.bin` files and logs (git-ignored) |
-| `CHANGELOG.md` | One entry per phase. It replaces PR descriptions until Phase 11 |
+| `CHANGELOG.md` | One entry per phase. It replaces PR descriptions until Phase 7 |

@@ -1,6 +1,6 @@
 # Changelog
 
-One entry per phase of [docs/PLAN.md](docs/PLAN.md) §9, newest first. Until Phase 11, phases reach `main` without pull requests, so this file is the record of what each phase delivered and how it was verified.
+One entry per phase of [docs/PLAN.md](docs/PLAN.md) §9, newest first. Until Phase 7 (when CI arrives), phases reach `main` without pull requests, so this file is the record of what each phase delivered and how it was verified.
 
 ## Phase 1: Generators and signature banner
 
