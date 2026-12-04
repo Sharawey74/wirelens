@@ -4,7 +4,7 @@
 **Course:** Security in SE (AASTMT) · assigned on Google Classroom
 **Due:** Sunday 6 December 2026 · work is organized by tasks, not by dates
 **Hand-in:** one PDF report + one screen-recording link
-**Plan version:** 4 · **Status:** Phases 0–8 done (Phase 7 merged as PR #1); next is Phase 9 (Ubuntu VM)
+**Plan version:** 4 · **Status:** Phases 0–9 done (Phase 7 merged as PR #1); next is Phases 10–12 (screenshots, recording, report = PR #2)
 
 ---
 
@@ -25,7 +25,7 @@
 - [x] `ip_checksum.py` prints `0xf782`, `0x087d`, `0xffff → 0x0000`, `0x097d`
 - [x] `payload_harvester.py` recovers `USER admin`, `PASS Sup3rS3cr3t!`, `admin:s3cr3t`, shows `vault.lab.local`, and the TLS slot stays unreadable
 - [x] Every task script prints the signature banner (name, ID, live timestamp) — all four tasks and the forger
-- [ ] `scripts/run.sh test` and `scripts/run.sh verify` pass on Windows (Git Bash), WSL and the Ubuntu VM — Git Bash, WSL and CI (3.12 + 3.8) pass; VM not run yet
+- [x] `scripts/run.sh test` and `scripts/run.sh verify` pass on Windows (Git Bash), WSL and the Ubuntu VM — and in CI on Python 3.12 and 3.8
 - [ ] Recording 7–10 min (target ≈ 8), with voice, every TA-required segment present, link opens for "anyone with the link"
 - [ ] PDF report with name + ID, all code, outputs, screenshots, explanations and the recording link
 - [ ] Submitted on Classroom before Sunday 6 Dec
@@ -64,7 +64,7 @@ Pinned in `.python-version` (`3.12`) and declared in `pyproject.toml` (`requires
 ```
 
 - **WSL:** clone from GitHub into the Linux home (`~/wirelens`), **not** from `/mnt/c/...`. Working on `/mnt/c` is slow and brings back Windows line-ending and permission problems; cloning also rehearses exactly what the VM will do.
-- **Ubuntu VM:** identical steps to WSL. If WSL passes, the VM will too.
+- **Ubuntu VM:** identical steps to WSL. If WSL passes, the VM will too (confirmed in Phases 8–9).
 
 ### 2.3 Pitfalls of this route and their fixes
 
@@ -82,6 +82,9 @@ Pinned in `.python-version` (`3.12`) and declared in `pyproject.toml` (`requires
 | `verify` reports every line as different on Windows | Python writes CRLF to a pipe; golden files are LF | `verify` strips `\r` before `diff` |
 | `python3` opens the Microsoft Store | `python3` on Windows can be the Store stub | `run.sh` runs each candidate before using it, and tries `.venv` first |
 | `bash scripts/run.sh` in PowerShell runs inside WSL | `bash.exe` on the Windows PATH is WSL's | On Windows, run `run.sh` from Git Bash |
+| VM very slow | VM files on a hard disk (`D:`), 8 GB of graphics memory, and WSL2's hypervisor underneath VMware | Copied the VM to the NVMe SSD (robocopy, every file SHA-256-verified); graphics memory 1 GB; 4 cores; `wsl --shutdown` while the VM runs |
+| `apt` waits forever: "Could not get lock … held by unattended-upgr" | A VM booted after months downloads hundreds of updates in the background (`unattended-upgrade --download-only`) | `sudo systemctl stop apt-daily.service apt-daily.timer apt-daily-upgrade.timer`; a download-only run is safe to stop. Never `kill -9` dpkg or delete lock files |
+| VM login password unknown | The VM's and WSL's passwords are separate, each set at install | Power On to Firmware → Exit → hold Shift → GRUB → recovery mode → root shell → `mount -o remount,rw /` → `passwd <user>` |
 
 ---
 
@@ -302,7 +305,7 @@ Tests run the generators in a **temporary folder**, so they never depend on, or 
 | CI | GitHub Actions (`ubuntu-latest`, Python 3.12; `python:3.8-slim` container) | Automatic test run on every push to `main` and every PR |
 | Shell | Bash (`run.sh`) · Git Bash on Windows | Running everything |
 | Linux test OS | WSL with Ubuntu 24.04 | Linux verification before the VM |
-| Final run OS | Ubuntu 24.04 in VirtualBox | Final runs, screenshots, recording |
+| Final run OS | Ubuntu 24.04 in VMware Workstation Pro | Final runs, screenshots, recording |
 | Linux tools | `cmp` (diffutils), `hexdump` (`bsdextrautils`), `strings` (`binutils`), `diff` | Independent checks, golden tests (Git Bash: `run.sh` uses Python stand-ins for `hexdump`/`strings`) |
 | Recording | **Windows Snipping Tool** (see §10) | Screen + voice |
 | Hosting | Google Drive (same account as Classroom) | Recording link |
@@ -324,9 +327,9 @@ Tests run the generators in a **temporary folder**, so they never depend on, or 
 - [ ] `python3 --version` → 3.12.x
 - [ ] Git sign-in ready inside WSL
 
-### Ubuntu VM (later)
-- [ ] Ubuntu 24.04 in VirtualBox, Guest Additions installed; 4 GB RAM / 2 CPUs
-- [ ] Same `apt` packages as WSL
+### Ubuntu VM
+- [x] Ubuntu 24.04 in VMware Workstation Pro (`open-vm-tools-desktop`); 4 GB RAM, 1 × 4 cores, 1 GB graphics memory; VM files on the NVMe SSD at `C:\VMs\Ubuntu`
+- [x] Same `apt` packages as WSL, plus `gh` (private-repo clone) and `open-vm-tools-desktop` (copy-paste)
 - [ ] Terminal font 14–16 pt for readable video
 
 ---
@@ -410,10 +413,10 @@ Phases 8 and 9 only run what is already on `main`, and Phase 13 is a tag, so non
 - [x] Any fix → on Windows: a `fix/<topic>` branch and PR, CI green, merge → `git pull` in WSL. None needed, so no fix PR
 - [x] **No PR for this phase.** Results go into PR #2 (PLAN ticks + CHANGELOG)
 
-### Phase 9 — Ubuntu VM verification (later)
-- [ ] Same steps as Phase 8 inside the VM
+### Phase 9 — Ubuntu VM verification
+- [x] Same steps as Phase 8 inside the VM: `doctor` with no warnings, `.venv` after `setup`, `Ran 92 tests … OK`, `6 checked, 0 failed`, `all` with every expected value, `cmp` → `IDENTICAL`, `strings -n 4` as expected
 - [ ] Fresh `run.sh clean && run.sh gen` before screenshots and recording
-- [ ] **No PR for this phase**, same as Phase 8
+- [x] **No PR for this phase**, same as Phase 8. Nothing to fix
 
 ### Phase 10 — Screenshots (VM; WSL if the VM isn't ready)
 - [ ] Start branch `docs/phase-10-12-report` from `main`; Phases 10–12 all commit to it (PR #2)
