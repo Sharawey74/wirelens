@@ -4,7 +4,7 @@
 **Course:** Security in SE (AASTMT) · assigned on Google Classroom
 **Due:** Sunday 6 December 2026 · work is organized by tasks, not by dates
 **Hand-in:** one PDF report + one screen-recording link
-**Plan version:** 4 · **Status:** Phases 0–6 done; Phase 7 (quality gate + CI) is in its first pull request
+**Plan version:** 4 · **Status:** Phases 0–8 done (Phase 7 merged as PR #1); next is Phase 9 (Ubuntu VM)
 
 ---
 
@@ -25,7 +25,7 @@
 - [x] `ip_checksum.py` prints `0xf782`, `0x087d`, `0xffff → 0x0000`, `0x097d`
 - [x] `payload_harvester.py` recovers `USER admin`, `PASS Sup3rS3cr3t!`, `admin:s3cr3t`, shows `vault.lab.local`, and the TLS slot stays unreadable
 - [x] Every task script prints the signature banner (name, ID, live timestamp) — all four tasks and the forger
-- [ ] `scripts/run.sh test` and `scripts/run.sh verify` pass on Windows (Git Bash), WSL and the Ubuntu VM — Git Bash passes; WSL and VM not run yet
+- [ ] `scripts/run.sh test` and `scripts/run.sh verify` pass on Windows (Git Bash), WSL and the Ubuntu VM — Git Bash, WSL and CI (3.12 + 3.8) pass; VM not run yet
 - [ ] Recording 7–10 min (target ≈ 8), with voice, every TA-required segment present, link opens for "anyone with the link"
 - [ ] PDF report with name + ID, all code, outputs, screenshots, explanations and the recording link
 - [ ] Submitted on Classroom before Sunday 6 Dec
@@ -398,17 +398,17 @@ Phases 8 and 9 only run what is already on `main`, and Phase 13 is a tag, so non
 - [x] `run.sh test` — all green (92 tests)
 - [x] `run.sh verify` — no diff (6 golden files)
 - [x] `run.sh all` — completes, log written
-- [ ] `.github/workflows/ci.yml` added (two jobs, see §3.2); push → Actions tab shows green. On the first run, "Lab on Python 3.12" was green (92 tests, 6/6 golden, real `hexdump`/`strings`). "Unit tests on Python 3.8" stopped at run.sh's root refusal (containers run as root), so it now runs as an unprivileged user; green pending the rerun
+- [x] `.github/workflows/ci.yml` added (two jobs, see §3.2); push → Actions tab shows green. On the first run, "Lab on Python 3.12" was green (92 tests, 6/6 golden, real `hexdump`/`strings`). "Unit tests on Python 3.8" stopped at run.sh's root refusal (containers run as root), so it now runs as an unprivileged user. Rerun green on the PR and on `main`: both jobs `Ran 92 tests … OK`, `6 checked, 0 failed`, so Python 3.8 is proven
 - [x] README finished (setup for Windows/WSL/VM, run commands, test commands, CI badge)
-- [ ] Commit `ci: add GitHub Actions`; open PR #1 and merge it (merge commit) once both jobs are green. Opened as PR #1 from `ci/phase-7-quality-gate`
+- [x] Commit `ci: add GitHub Actions`; open PR #1 and merge it (merge commit) once both jobs are green. PR #1 merged as `64bb1a0`
 
 ### Phase 8 — WSL verification
-- [ ] `git clone` into `~/wirelens` (Linux home, not `/mnt/c`)
-- [ ] `bash scripts/run.sh doctor` → all pass
-- [ ] `run.sh setup` → `run.sh test` → `run.sh verify` → `run.sh all`
-- [ ] `cmp` prints `IDENTICAL`; `hexdump -C` and `strings -n 4` show the expected text
-- [ ] Any fix → on Windows: a `fix/<topic>` branch and PR, CI green, merge → `git pull` in WSL
-- [ ] **No PR for this phase.** Results go into PR #2 (PLAN ticks + CHANGELOG)
+- [x] `git clone` into `~/wirelens` (Linux home, not `/mnt/c`). Ubuntu 24.04.5, Python 3.12.3, at `64bb1a0`; `run.sh` kept its execute bit, no CRLF files
+- [x] `bash scripts/run.sh doctor` → all pass (real `hexdump` and `strings`, no warnings)
+- [x] `run.sh setup` → `run.sh test` → `run.sh verify` → `run.sh all`: `.venv` created and picked up, `Ran 92 tests … OK`, `6 checked, 0 failed`, `all` exit 0 with its log
+- [x] `cmp` prints `IDENTICAL`; `hexdump -C` and `strings -n 4` show the expected text. The real `hexdump -C` output is byte-identical to `run.sh`'s Windows stand-in
+- [x] Any fix → on Windows: a `fix/<topic>` branch and PR, CI green, merge → `git pull` in WSL. None needed, so no fix PR
+- [x] **No PR for this phase.** Results go into PR #2 (PLAN ticks + CHANGELOG)
 
 ### Phase 9 — Ubuntu VM verification (later)
 - [ ] Same steps as Phase 8 inside the VM
