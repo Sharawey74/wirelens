@@ -67,14 +67,22 @@ Same steps as WSL.
 
 ## Run
 
-The runner arrives in Phase 2. Planned commands:
+Everything goes through `scripts/run.sh`, which works from any folder. On
+Windows, run it in **Git Bash**: in PowerShell, `bash` starts WSL instead.
 
 ```bash
-bash scripts/run.sh doctor    # coming in Phase 2
-bash scripts/run.sh all       # coming in Phase 2
-bash scripts/run.sh test      # coming in Phase 2
-bash scripts/run.sh verify    # coming in Phase 2
+bash scripts/run.sh doctor    # check Python, venv and the byte tools
+bash scripts/run.sh setup     # create .venv (later runs use it automatically)
+bash scripts/run.sh gen       # write the .bin files into artifacts/
+bash scripts/run.sh task1     # task1..task4, plus forge for the optional demo
+bash scripts/run.sh all       # doctor, gen, task1-4, with a log in artifacts/logs/
+bash scripts/run.sh test      # unit tests
+bash scripts/run.sh verify    # compare each task's output with tests/expected/
+bash scripts/run.sh clean     # empty artifacts/
+bash scripts/run.sh help      # every command
 ```
+
+A task whose script isn't written yet prints `[SKIP]` and the phase that adds it.
 
 ## Documentation
 
