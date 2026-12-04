@@ -2,6 +2,20 @@
 
 One entry per phase of [PLAN.md](PLAN.md) §9, newest first. Until Phase 7 (when CI arrives), phases reach `main` without pull requests, so this file is the record of what each phase delivered and how it was verified.
 
+## Phase 8: WSL verification
+
+No branch of its own and no PR: it only ran what's on `main`, and it found nothing to fix. Recorded on `docs/phase-10-12-report` (PR #2).
+
+- WSL Ubuntu 24.04.5, Python 3.12.3. `git clone` into `~/wirelens` at `64bb1a0` (PR #1's merge), signed in through `gh`.
+- `run.sh` kept its execute bit (`./scripts/run.sh` runs directly), and no file came out with CRLF.
+- `doctor`: every line `[PASS]`, with the real `hexdump` and `strings` and no warnings.
+- `setup` created `.venv`, and later runs used it automatically.
+- `test` → `Ran 92 tests … OK`.
+- `verify` → `6 checked, 0 failed`.
+- `all` exit 0, log written: `MATCH`, `IDENTICAL`, `b'hello'` ×2 plus the padding line, `0xf782`/`0x087d`/`0x0000`/`0x097d`, `USER admin`, `PASS Sup3rS3cr3t!`, `admin:s3cr3t`, `vault.lab.local`.
+- Independent tools: `cmp` → `IDENTICAL`. `strings -n 4` lists the FTP lines, the HTTP request and header, and `vault`/`local`. The real `hexdump -C` is byte-identical to the stand-in `run.sh` uses on Windows.
+- Phase 7 closed: CI green on the PR rerun and on `main`. The 3.8 job really ran (`Ran 92 tests … OK`). PR #1 merged with a merge commit, `64bb1a0`.
+
 ## Phase 7: Quality gate and CI
 
 Branch `ci/phase-7-quality-gate`. This is the first phase to reach `main` through a pull request.
