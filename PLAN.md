@@ -4,7 +4,7 @@
 **Course:** Security in SE (AASTMT) · assigned on Google Classroom
 **Due:** Sunday 6 December 2026 · work is organized by tasks, not by dates
 **Hand-in:** one PDF report + one screen-recording link
-**Plan version:** 4 · **Status:** Phases 0–5 done; next is Phase 6 (Task 4)
+**Plan version:** 4 · **Status:** Phases 0–6 done; next is Phase 7 (quality gate + CI, the first pull request)
 
 ---
 
@@ -23,8 +23,8 @@
 - [x] `build_frame.py` prints `MATCH`; `cmp` prints `IDENTICAL`
 - [x] `parse_frame.py` prints `b'hello'` for both reference files and flags 1 padding byte in the 60-byte file
 - [x] `ip_checksum.py` prints `0xf782`, `0x087d`, `0xffff → 0x0000`, `0x097d`
-- [ ] `payload_harvester.py` recovers `USER admin`, `PASS Sup3rS3cr3t!`, `admin:s3cr3t`, shows `vault.lab.local`, and the TLS slot stays unreadable
-- [ ] Every task script prints the signature banner (name, ID, live timestamp) — Tasks 1–3 and the forger so far
+- [x] `payload_harvester.py` recovers `USER admin`, `PASS Sup3rS3cr3t!`, `admin:s3cr3t`, shows `vault.lab.local`, and the TLS slot stays unreadable
+- [x] Every task script prints the signature banner (name, ID, live timestamp) — all four tasks and the forger
 - [ ] `scripts/run.sh test` and `scripts/run.sh verify` pass on Windows (Git Bash), WSL and the Ubuntu VM — Git Bash passes; WSL and VM not run yet
 - [ ] Recording 7–10 min (target ≈ 8), with voice, every TA-required segment present, link opens for "anyone with the link"
 - [ ] PDF report with name + ID, all code, outputs, screenshots, explanations and the recording link
@@ -379,11 +379,11 @@ Tests run the generators in a **temporary folder**, so they never depend on, or 
 - [x] Committed on `feat/phase-5-ip-checksum` (`feat(task3): compute and verify the ipv4 checksum by hand`, `feat(forge): add the optional header forger demo`, tests, golden files)
 
 ### Phase 6 — Task 4: Cleartext detection
-- [ ] `src/payload_harvester.py` from the starter; TODO 1 (ports + payload start), TODO 2 (end at `14 + total_length`, summary)
-- [ ] Banner/footer + error handling
-- [ ] `run.sh task4` → `USER admin`, `PASS Sup3rS3cr3t!`, `admin:s3cr3t`, `vault.lab.local`, TLS unreadable
-- [ ] `tests/test_payload_harvester.py` passes; expected file added
-- [ ] Commit `feat(task4): payload harvester`
+- [x] `src/payload_harvester.py` from the starter; TODO 1 (ports + payload start), TODO 2 (end at `14 + total_length`, summary)
+- [x] Banner/footer + error handling
+- [x] `run.sh task4` → `USER admin`, `PASS Sup3rS3cr3t!`, `admin:s3cr3t`, `vault.lab.local`, TLS unreadable (output identical to the Home Task's)
+- [x] `tests/test_payload_harvester.py` passes; expected file added
+- [x] Committed on `feat/phase-6-payload-harvester` (`feat(task4): carve cleartext payloads out of the capture`, tests, golden file)
 
 ### Phase 7 — Quality gate (Windows)
 - [ ] `run.sh test` — all green
