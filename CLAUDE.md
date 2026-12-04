@@ -52,13 +52,14 @@ python3.12 -m unittest discover -s tests -v
 - Commits: Conventional Commits, staged by path, one commit per file (or up to 4 when one identical change spans them).
 - **No AI attribution**: no `Co-Authored-By`, no "Generated with", in any commit.
 - Run `gitflow.sh lint main` before handing over.
-- **No pull requests before Phase 7**, the quality-gate phase that adds CI (`.github/workflows/ci.yml`). For Phases 2–6, finish a phase by giving the user two commands. Don't run them:
-  ```powershell
-  git push -u origin <branch>
-  git push origin <branch>:main
-  ```
-  From Phase 7 on, every phase goes through a PR, using the skill's normal handover.
+- **Pull requests (PLAN §9):** Phases 2–6 went straight to `main` (`git push origin <branch>:main`). From Phase 7, `main` changes only through a PR, and only phases that change files get one:
+  - **PR #1:** Phase 7 (CI).
+  - **PR #2:** Phases 10–12 together on `docs/phase-10-12-report` (screenshots, recording script, report), carrying the PLAN/CHANGELOG ticks for Phases 8–9 too.
+  - **No PR:** Phases 8–9 (they only run what's on `main`) and Phase 13 (a tag).
+  - **A `fix/<topic>` PR** only if WSL or the VM finds a real bug.
+  Use the skill's PR handover (`gitflow.sh pr`). Don't open a PR for a phase that changes no files.
 - Never push, merge or delete a branch yourself.
+- CI (`.github/workflows/ci.yml`) runs `run.sh` on Python 3.12 and in a `python:3.8-slim` container. Its job names ("Lab on Python 3.12", "Unit tests on Python 3.8") are the required checks, so renaming a job means updating the branch ruleset too. The 3.8 job is the real guard on the `>= 3.8` rule above.
 - Add an entry per finished phase to `CHANGELOG.md`, and tick that phase in `PLAN.md` §9, in the same branch.
 
 ## Map

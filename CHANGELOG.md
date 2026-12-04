@@ -2,6 +2,35 @@
 
 One entry per phase of [PLAN.md](PLAN.md) §9, newest first. Until Phase 7 (when CI arrives), phases reach `main` without pull requests, so this file is the record of what each phase delivered and how it was verified.
 
+## Phase 7: Quality gate and CI
+
+Branch `ci/phase-7-quality-gate`. This is the first phase to reach `main` through a pull request.
+
+- Local gate, run from a clean `artifacts/`:
+  - `run.sh test` → 92 tests OK
+  - `run.sh verify` → 6 checked, 0 failed
+  - `run.sh all` → exit 0, with a 211-line log in `artifacts/logs/`
+- `.github/workflows/ci.yml` runs on every push to `main`, every PR and on demand, with read-only permissions. Two jobs:
+  - **Lab on Python 3.12** (`ubuntu-latest`): installs the real `hexdump`/`strings` if missing, then runs `doctor`, `test`, `verify` and `all`, and uploads the run log.
+  - **Unit tests on Python 3.8** (`python:3.8-slim` container): `test` and `verify`. Until now, `>= 3.8` had only been checked as syntax.
+  - Action versions pinned to the current majors, checked against GitHub: `checkout@v7`, `setup-python@v7`, `upload-artifact@v7`.
+- README finished:
+  - a CI badge, Windows clone and venv steps
+  - Git Bash vs PowerShell, the WSL/VM steps through `run.sh doctor`/`setup`
+  - the banner/`PYTHON`/`NO_COLOR` switches, running a script by hand from `artifacts/`
+  - a Tests section that covers CI
+- `PLAN.md`: the CI description updated in §3.2, §5 and §7. Phase 7's local-gate and README items ticked; "Actions green" and the PR stay open until the PR's run.
+- `CLAUDE.md`: a CI rule. Job names are the required checks, and the 3.8 job guards the version rule.
+- First CI run on PR #1:
+  - **Lab on Python 3.12** was green: 92 tests, 6/6 golden files, `IDENTICAL`, with the real `hexdump` and `strings`.
+  - **Unit tests on Python 3.8** stopped before any test. Container jobs run as root, and `run.sh` refuses root by design.
+  - Fix: the 3.8 job creates a `lab` user and runs `test`/`verify` through `runuser`. `run.sh`'s root rule is unchanged.
+- PR plan for the rest of the project (PLAN §9):
+  - PR #1 is Phase 7.
+  - PR #2 bundles Phases 10–12 (screenshots, recording script, report) with the results of 8–9.
+  - Phases 8, 9 and 13 get no PR: they change no files, and 13 is a tag.
+  - A `fix/` PR only if WSL or the VM finds a bug.
+
 ## Phase 6: Task 4, cleartext payloads
 
 Branch `feat/phase-6-payload-harvester`.
