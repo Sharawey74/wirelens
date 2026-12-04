@@ -2,6 +2,25 @@
 
 One entry per phase of [PLAN.md](PLAN.md) §9, newest first. Until Phase 7 (when CI arrives), phases reach `main` without pull requests, so this file is the record of what each phase delivered and how it was verified.
 
+## Phase 9: Ubuntu VM verification
+
+No branch and no PR: it ran `main` as-is and found nothing to fix. Recorded on `docs/phase-10-12-report` (PR #2).
+
+- VM: Ubuntu 24.04 in VMware Workstation Pro, Python 3.12.3. Cloned into `~/wirelens` via `gh auth login`.
+- `doctor`: no `[WARN]`/`[FAIL]` (the real `hexdump` and `strings`).
+- `setup` → the project `.venv`.
+- `test` → `Ran 92 tests … OK`.
+- `verify` → `6 checked, 0 failed`.
+- `all`: `MATCH`, `IDENTICAL`, `b'hello'` ×2, `0x097d`, `admin:s3cr3t`, `vault.lab.local`, "all steps that exist ran without errors".
+- Independent tools: `cmp` → `IDENTICAL`. `strings -n 4` → the FTP lines, the HTTP request and Basic header, `vault`, `local`.
+- The lab now passes on all four targets: Windows (Git Bash), WSL, the VM and CI (3.12 + 3.8).
+- Getting the VM usable (now in the PLAN §2.3 pitfalls):
+  - Copied from the hard disk `D:\VM` to the NVMe SSD `C:\VMs\Ubuntu` with robocopy. The copy was verified: 19 files, 9,205,278,095 bytes, identical SHA-256 for every file. `D:\VM` stays as a backup.
+  - Graphics memory cut to 1 GB, 1 × 4 cores, the stale installer drives disconnected.
+  - The forgotten login password was reset from GRUB recovery mode.
+  - A background `unattended-upgrade --download-only` holding the apt lock was stopped.
+- `PLAN.md`: Phase 9 and the "passes on all machines" criterion ticked. The VM is now VMware Workstation Pro, not VirtualBox.
+
 ## Phase 8: WSL verification
 
 No branch of its own and no PR: it only ran what's on `main`, and it found nothing to fix. Recorded on `docs/phase-10-12-report` (PR #2).
