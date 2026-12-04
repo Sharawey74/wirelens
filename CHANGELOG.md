@@ -2,6 +2,23 @@
 
 One entry per phase of [docs/PLAN.md](docs/PLAN.md) §9, newest first. Until Phase 7 (when CI arrives), phases reach `main` without pull requests, so this file is the record of what each phase delivered and how it was verified.
 
+## Phase 4: Task 2, parse the frame
+
+Branch `feat/phase-4-parse-frame`.
+
+- `src/parse_frame.py` is the TA's starter, extracted byte-for-byte, with only its 9 placeholder lines replaced by the 4 TODOs:
+  - nibble split: `>> 4` and `& 0x0F`
+  - boundaries `off + header_len` / `off + total_length`
+  - TCP data offset and `"+".join(...) or "none"` flag names
+  - `frame[start:end]`
+- It also has the banner/footer (still printed when the chain stops early), a `not found — run: scripts/run.sh gen` exit, and a `need()` length check. That check names the header and both lengths, including a capture cut shorter than the IPv4 total length.
+- `tests/expected/task2_parse.txt` and `task2_parse_padded.txt` come from the run. Before saving, every printed field was checked against the STUDY_GUIDE §A3 tables and the Task 2 value list: 26 checks per file, 0 mismatches.
+- `tests/test_parse_frame.py`: the PLAN §5 row, plus IPv4 options (IHL 6 moves TCP to offset 38), flag names `none` and `SYN+FIN`, ARP and UDP stopping the chain, and the truncated/missing-file exits.
+- Verified:
+  - `run.sh task2` prints `b'hello'` twice, with the padding line only for the 60-byte file.
+  - `run.sh verify` → 3 checked, 0 failed.
+  - `run.sh test` → `Ran 46 tests … OK`.
+
 ## Phase 3: Task 1, build the frame
 
 Branch `feat/phase-3-build-frame`.
