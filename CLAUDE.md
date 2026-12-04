@@ -59,6 +59,7 @@ python3.12 -m unittest discover -s tests -v
   ```
   From Phase 7 on, every phase goes through a PR, using the skill's normal handover.
 - Never push, merge or delete a branch yourself.
+- CI (`.github/workflows/ci.yml`) runs `run.sh` on Python 3.12 and in a `python:3.8-slim` container. Its job names ("Lab on Python 3.12", "Unit tests on Python 3.8") are the required checks, so renaming a job means updating the branch ruleset too. The 3.8 job is the real guard on the `>= 3.8` rule above.
 - Add an entry per finished phase to `CHANGELOG.md`, and tick that phase in `PLAN.md` §9, in the same branch.
 
 ## Map
