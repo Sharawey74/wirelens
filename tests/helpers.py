@@ -84,9 +84,12 @@ def guide_block(guide, after):
     with open(path, encoding="utf-8") as fh:
         lines = fh.read().splitlines()
     start = lines.index(after) + 1
-    while lines[start] == "":
-        start += 1
-    if lines[start].startswith("```"):
-        start += 1
+    # Skip blank lines only if a fence follows them: inside a block, a blank
+    # line is real output (the harvester prints one before every slot).
+    first = start
+    while lines[first] == "":
+        first += 1
+    if lines[first].startswith("```"):
+        start = first + 1
     end = lines.index("```", start)
     return lines[start:end]
