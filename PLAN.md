@@ -4,7 +4,7 @@
 **Course:** Security in SE (AASTMT) · assigned on Google Classroom
 **Due:** Sunday 6 December 2026 · work is organized by tasks, not by dates
 **Hand-in:** one PDF report + one screen-recording link
-**Plan version:** 4 · **Status:** Phases 0–6 done; next is Phase 7 (quality gate + CI, the first pull request)
+**Plan version:** 4 · **Status:** Phases 0–6 done; Phase 7 (quality gate + CI) is in its first pull request
 
 ---
 
@@ -121,7 +121,8 @@ wirelens/
 │
 ├── .github/
 │   └── workflows/
-│       └── ci.yml                  on push: Python 3.12 on ubuntu-latest → run.sh test + verify
+│       └── ci.yml                  push to main + every PR: "Lab on Python 3.12" (doctor, test, verify, all)
+│                                   and "Unit tests on Python 3.8" (test, verify in python:3.8-slim)
 │
 ├── src/                            all lab code (flat, exactly like the guide)
 │   ├── signature.py                banner(), footer(), UTF-8 stdout, PACKET_LAB_NO_BANNER switch
@@ -258,7 +259,7 @@ Written to the **launcher** skill's preflight and console-output rules, as a bas
 | Unit tests | `unittest` (standard library — nothing to install) | Each function returns the right bytes/values | Windows, WSL, VM, CI |
 | Golden-output tests | `run.sh verify` + `diff` vs `tests/expected/` | Each script prints **exactly** what the guide shows | WSL, VM, CI |
 | Independent byte checks | `cmp`, `hexdump -C`, `strings -n 4` | Results confirmed by tools you didn't write | WSL, VM |
-| Continuous integration | GitHub Actions `ci.yml` | Nothing breaks on push; proves it runs on clean Linux | Every push |
+| Continuous integration | GitHub Actions `ci.yml` | Nothing breaks on push; proves it runs on clean Linux, and on a real Python 3.8 | Every push to `main`, every PR |
 
 ### Test matrix
 
@@ -298,7 +299,7 @@ Tests run the generators in a **temporary folder**, so they never depend on, or 
 | Language | **Python 3.12** (compatible ≥ 3.8) | All scripts and tests |
 | Libraries | Standard library only: `struct`, `sys`, `os`, `base64`, `hashlib`, `datetime`, `unittest`, `tempfile`, `contextlib`, `io` | Packing, CLI, decoding, generator data, timestamps, tests |
 | Version control | Git + **private** GitHub repo | Transfer Windows → WSL → VM, history |
-| CI | GitHub Actions (`ubuntu-latest`, Python 3.12) | Automatic test run on every push |
+| CI | GitHub Actions (`ubuntu-latest`, Python 3.12; `python:3.8-slim` container) | Automatic test run on every push to `main` and every PR |
 | Shell | Bash (`run.sh`) · Git Bash on Windows | Running everything |
 | Linux test OS | WSL with Ubuntu 24.04 | Linux verification before the VM |
 | Final run OS | Ubuntu 24.04 in VirtualBox | Final runs, screenshots, recording |
@@ -386,12 +387,12 @@ Tests run the generators in a **temporary folder**, so they never depend on, or 
 - [x] Committed on `feat/phase-6-payload-harvester` (`feat(task4): carve cleartext payloads out of the capture`, tests, golden file)
 
 ### Phase 7 — Quality gate (Windows)
-- [ ] `run.sh test` — all green
-- [ ] `run.sh verify` — no diff
-- [ ] `run.sh all` — completes, log written
-- [ ] `.github/workflows/ci.yml` added; push → Actions tab shows green
-- [ ] README finished (setup for Windows/WSL/VM, run commands, test commands)
-- [ ] Commit `ci: add GitHub Actions`; this phase opens the first pull request (PRs from here on)
+- [x] `run.sh test` — all green (92 tests)
+- [x] `run.sh verify` — no diff (6 golden files)
+- [x] `run.sh all` — completes, log written
+- [ ] `.github/workflows/ci.yml` added (two jobs, see §3.2); push → Actions tab shows green — added; green pending the PR's first run
+- [x] README finished (setup for Windows/WSL/VM, run commands, test commands, CI badge)
+- [ ] Commit `ci: add GitHub Actions`; this phase opens the first pull request (PRs from here on) — committed on `ci/phase-7-quality-gate`; PR to open and merge
 
 ### Phase 8 — WSL verification
 - [ ] `git clone` into `~/wirelens` (Linux home, not `/mnt/c`)
