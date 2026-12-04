@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guidance for Claude Code in this repository. `docs/PLAN.md` is the source of truth: when a request conflicts with it, stop and ask.
+Guidance for Claude Code in this repository. `PLAN.md` is the source of truth: when a request conflicts with it, stop and ask.
 
 ## Project
 
@@ -31,7 +31,8 @@ Expected output: `ref_frame.bin` 59 B, `ref_frame_padded.bin` 60 B, `lab_capture
 - `src/make_ref_frame.py` and `src/make_lab_capture.py` are the TA's code, **byte-identical** to the `@generator` blocks in `docs/reference/`. Never edit them, not even comments. They don't use the banner.
 - Task scripts (and the optional forger) call `signature.banner(title)` first and `signature.footer(title)` last. `PACKET_LAB_NO_BANNER=1` silences both, for golden-output comparison.
 - Error handling only touches failure paths. Expected output must match the guide exactly.
-- Don't edit `STUDY_GUIDE.md`, `docs/PLAN.md` or anything in `docs/reference/` unless the user asks.
+- Don't edit `STUDY_GUIDE.md`, `PLAN.md` or anything in `docs/reference/` unless the user asks. When the user asks for a plan update, tick the finished checklist items in §9 and keep the layout, runner and test sections true to what was built.
+- `STUDY_GUIDE.md` is git-ignored and exists only on the Windows machine. Clones (WSL, VM, CI) don't have it, so nothing may depend on it.
 - Don't commit `.bin` files, `.venv/`, secrets, recordings or the built PDF. `.gitignore` already covers them.
 
 ## Tests
@@ -58,15 +59,15 @@ python3.12 -m unittest discover -s tests -v
   ```
   From Phase 7 on, every phase goes through a PR, using the skill's normal handover.
 - Never push, merge or delete a branch yourself.
-- Add a line per finished phase to `CHANGELOG.md`, in the same branch.
+- Add an entry per finished phase to `CHANGELOG.md`, and tick that phase in `PLAN.md` §9, in the same branch.
 
 ## Map
 
 | Path | What |
 |------|------|
-| `docs/PLAN.md` | Plan: layout §3.2, files §3.4, banner §3.5, runner §4, tests §5, phases §9 |
+| `PLAN.md` | Plan: layout §3.2, files §3.4, banner §3.5, runner §4, tests §5, phases and checklists §9 |
 | `docs/reference/` | The TA's 4 source files, unedited |
-| `STUDY_GUIDE.md` | Concepts and every task explained |
+| `STUDY_GUIDE.md` | Concepts and every task explained (local only, git-ignored) |
 | `src/` | Generators, `signature.py`, task scripts |
 | `tests/` | `unittest` suite, `helpers.py`, `expected/` golden outputs |
 | `scripts/` | `run.sh` (Phase 2) |
