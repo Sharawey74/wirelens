@@ -69,3 +69,24 @@ def temp_workspace(generate=True):
 def read_bytes(path):
     with open(path, "rb") as fh:
         return fh.read()
+
+
+def guide_block(guide, after):
+    """Lines of the ``` block in docs/reference/<guide> that follow line `after`.
+
+    Tests compare against the TA's own expected output, read straight from
+    the reference file, so a golden value can never drift from the guide.
+    `after` may be a line inside the block (a shell prompt) or the prose just
+    before it; in that case blank lines and the opening fence are skipped.
+    Reading stops at the closing fence.
+    """
+    path = os.path.join(REPO_ROOT, "docs", "reference", guide)
+    with open(path, encoding="utf-8") as fh:
+        lines = fh.read().splitlines()
+    start = lines.index(after) + 1
+    while lines[start] == "":
+        start += 1
+    if lines[start].startswith("```"):
+        start += 1
+    end = lines.index("```", start)
+    return lines[start:end]
