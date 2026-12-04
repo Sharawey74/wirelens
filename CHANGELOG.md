@@ -1,6 +1,21 @@
 # Changelog
 
-One entry per phase of [docs/PLAN.md](docs/PLAN.md) §9, newest first. Until Phase 7 (when CI arrives), phases reach `main` without pull requests, so this file is the record of what each phase delivered and how it was verified.
+One entry per phase of [PLAN.md](PLAN.md) §9, newest first. Until Phase 7 (when CI arrives), phases reach `main` without pull requests, so this file is the record of what each phase delivered and how it was verified.
+
+## Docs: plan at the root, study guide kept local
+
+Branch `docs/plan-to-root`.
+
+- `PLAN.md` moved from `docs/` to the repository root. Your pending `python3.12` edits were committed first, so the move is a clean rename.
+- The plan is now version 4:
+  - Phases 0–5 ticked off, plus the done success criteria and the Windows prerequisites.
+  - The layout shows `PLAN.md`, `CLAUDE.md`, `CHANGELOG.md`, `test_header_forger.py` and `task3_forge.txt`.
+  - The runner section describes what `run.sh` actually does.
+  - The test matrix gains the forger row.
+  - Five pitfalls found while building were added.
+  - §9 states the git rule: PRs start at Phase 7.
+- `STUDY_GUIDE.md` is git-ignored and no longer tracked. It stays on disk and in earlier history.
+- README, `CLAUDE.md` and this file now point at `PLAN.md` and say the study guide is local only.
 
 ## Phase 5: Task 3, IPv4 checksum
 
