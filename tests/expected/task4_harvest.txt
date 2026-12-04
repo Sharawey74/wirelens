@@ -1,0 +1,23 @@
+
+[slot 0] 10.0.0.4:50101 -> 10.0.0.9:21  TCP
+    | USER admin
+    [!] contains 'USER' — in the clear
+
+[slot 1] 10.0.0.4:50101 -> 10.0.0.9:21  TCP
+    | PASS Sup3rS3cr3t!
+    [!] contains 'PASS' — in the clear
+
+[slot 2] 10.0.0.4:50102 -> 10.0.0.9:80  TCP
+    | GET /admin HTTP/1.1
+    | Authorization: Basic YWRtaW46czNjcjN0
+    | 
+    [!] contains 'Authorization:' — in the clear
+    [!] decoded credentials: 'admin:s3cr3t'
+
+[slot 3] 10.0.0.4:50103 -> 10.0.0.53:53  UDP
+    | *............vault.lab.local.....
+
+[slot 4] 10.0.0.4:50104 -> 10.0.0.9:443  TCP
+    | .... ...x..L.c......n..?.%.h...*..HA.
+
+[*] Every byte above came off the wire exactly as the application sent it. Reading it took the headers, and nothing else.
