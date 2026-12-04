@@ -1,0 +1,25 @@
+[*] ref_frame.bin: IPv4 header at [14:34], IHL 5 -> 20 bytes
+
+the 10 16-bit words, checksum field zeroed:
+  4500 002d 1c46 4000 4006 0000 0a00 0004 0a00 0205
+
+  word  value  running sum  field
+     0  4500   4500         version/IHL, DSCP/ECN
+     1  002d   452d         total length
+     2  1c46   6173         identification
+     3  4000   a173         flags, fragment offset
+     4  4006   e179         TTL, protocol
+     5  0000   e179         header checksum (zeroed)
+     6  0a00   eb79         source IP, high half
+     7  0004   eb7d         source IP, low half
+     8  0a00   f57d         destination IP, high half
+     9  0205   f782         destination IP, low half
+
+sum with the checksum field zeroed : 0xf782
+computed checksum                  : 0x087d      (the value in the packet)
+checksum carried in the packet     : 0x087d  -> match
+receiver's sum over the whole header: 0xffff  ->  complement 0x0000
+after lowering the TTL to 63       : 0x097d
+the edited header, received        : complement 0x0000  -> valid again
+
+[*] A valid checksum only means the bytes were not damaged in transit. Anyone who edits the header can recompute it.

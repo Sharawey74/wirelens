@@ -1,0 +1,7 @@
+[+] ref_frame.bin         59 bytes  ttl  64  src 10.0.0.4  len  45  cksum 0x087d  valid  the frame as captured
+[+] forged_ttl.bin        59 bytes  ttl  63  src 10.0.0.4  len  45  cksum 0x097d  valid  TTL rewritten, checksum fixed
+[+] forged_sloppy.bin     59 bytes  ttl  64  src 10.0.0.99  len  45  cksum 0x087d  INVALID  source spoofed, checksum stale
+[+] forged_spoof.bin      59 bytes  ttl  64  src 10.0.0.99  len  45  cksum 0x081e  valid  source spoofed, checksum recomputed
+[+] forged_length.bin    115 bytes  ttl  64  src 10.0.0.4  len  45  cksum 0x087d  valid  payload extended, total length stale
+
+[*] Three of these carry a header that verifies perfectly. Verifying is all a checksum does.
