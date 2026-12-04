@@ -77,8 +77,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Add an unprivileged user
+        # Container jobs run as root, and run.sh refuses root on purpose
+        # (PLAN §6). Run as an ordinary user instead of weakening that rule.
+        run: |
+          useradd --create-home lab
+          chown -R lab "$GITHUB_WORKSPACE"
+
       - name: Unit tests
-        run: bash scripts/run.sh test
+        run: runuser -u lab -- bash scripts/run.sh test
 
       - name: Golden outputs
-        run: bash scripts/run.sh verify
+        run: runuser -u lab -- bash scripts/run.sh verify
