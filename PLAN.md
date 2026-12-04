@@ -4,7 +4,7 @@
 **Course:** Security in SE (AASTMT) · assigned on Google Classroom
 **Due:** Sunday 6 December 2026 · work is organized by tasks, not by dates
 **Hand-in:** one PDF report + one screen-recording link
-**Plan version:** 4 · **Status:** Phases 0–9 done (Phase 7 merged as PR #1); next is Phases 10–12 (screenshots, recording, report = PR #2)
+**Plan version:** 4 · **Status:** Phases 0–10 done (Phase 7 merged as PR #1); next is Phases 11–12 (recording, report), then PR #2
 
 ---
 
@@ -419,15 +419,15 @@ Phases 8 and 9 only run what is already on `main`, and Phase 13 is a tag, so non
 - [x] **No PR for this phase**, same as Phase 8. Nothing to fix
 
 ### Phase 10 — Screenshots (VM; WSL if the VM isn't ready)
-- [ ] Start branch `docs/phase-10-12-report` from `main`; Phases 10–12 all commit to it (PR #2)
-- [ ] `env-setup.png` — `run.sh doctor` table + `python3 --version`
-- [ ] `t1-build.png` — banner, `MATCH`, `IDENTICAL`
-- [ ] `t2-parse.png` — full parse of `ref_frame.bin`
-- [ ] `t2-parse-padded.png` — padded run with the padding line
-- [ ] `t3-checksum.png` — all four values
-- [ ] `t4-harvest.png` — credentials and decoded Basic auth
-- [ ] *(Optional)* `t3-forger.png`, `tests-pass.png` (`run.sh test`)
-- [ ] Each screenshot shows the banner with name, ID and timestamp
+- [x] Start branch `docs/phase-10-12-report` from `main`; Phases 10–12 all commit to it (PR #2)
+- [x] `env-setup.png` — `run.sh doctor` table + `python3 --version`
+- [x] `t1-build.png` — banner, `MATCH`, `IDENTICAL`
+- [x] `t2-parse.png` — full parse of `ref_frame.bin`
+- [x] `t2-parse-padded.png` — padded run with the padding line
+- [x] `t3-checksum.png` — all four values
+- [x] `t4-harvest.png` — credentials and decoded Basic auth
+- [x] *(Optional)* `t3-forger.png`, `tests-pass.png` (`run.sh test`)
+- [x] Each task screenshot shows the banner with name, ID and timestamp (`doctor` and `test` are not task scripts, so `env-setup.png` and `tests-pass.png` have none)
 
 ### Phase 11 — Recording (see §10)
 - [ ] Write `docs/RECORDING_SCRIPT.md`
