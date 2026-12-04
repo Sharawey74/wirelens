@@ -2,6 +2,23 @@
 
 One entry per phase of [docs/PLAN.md](docs/PLAN.md) §9, newest first. Until Phase 7 (when CI arrives), phases reach `main` without pull requests, so this file is the record of what each phase delivered and how it was verified.
 
+## Phase 3: Task 1, build the frame
+
+Branch `feat/phase-3-build-frame`.
+
+- `src/build_frame.py` is the TA's starter, extracted byte-for-byte, with the 3 TODOs filled in:
+  - TCP `struct.pack('!HHLLBBHHH', …)`
+  - `version_ihl = (4 << 4) | 5` and `total_length = 20 + len(tcp) + len(PAYLOAD)`
+  - `eth + ip + tcp + PAYLOAD`
+- It also has the banner/footer, a `ref_frame.bin not found — run: scripts/run.sh gen` exit, and a length-mismatch line for when the starter's offset loop finds no differing byte.
+- `tests/expected/task1_build.txt` is built from the TA's `REF_HEX`, not from this script's own output.
+- `tests/test_build_frame.py` covers the PLAN §5 row (`build()` == ref, 59 B, byte 14 `0x45`, bytes 16–17 = 45, byte 46 `0x50`, byte 47 `0x18`), plus `MATCH`, the golden output, the banner, the missing input and a first-offset mismatch.
+- Fix: `signature.py` now switches stderr to UTF-8 too. Before this, the `—` in an error message printed as `�` on Windows.
+- Verified:
+  - `run.sh task1` prints `[*] built 59 bytes`, `[+] MATCH`, `IDENTICAL`, and a hexdump that ends in `hello`.
+  - `run.sh verify` → `task1_build.txt` PASS.
+  - `run.sh test` → `Ran 28 tests … OK`.
+
 ## Phase 2: Runner
 
 Branch `build/phase-2-runner`.
