@@ -1,0 +1,84 @@
+# CI for WireLens: every push to main and every pull request runs the lab
+# end to end on clean Linux, the way PLAN.md §5 describes.
+#
+# The job names below are what branch protection lists as required checks,
+# so renaming a job means updating the ruleset too.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lab:
+    name: Lab on Python 3.12
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # run.sh would find python3.12 anyway; naming it keeps the log honest
+      # about which interpreter ran.
+      PYTHON: python
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Make sure the byte tools are present
+        # The real hexdump/strings, not run.sh's stand-ins: CI is where the
+        # independent tools get to check the bytes.
+        run: |
+          if ! command -v hexdump >/dev/null || ! command -v strings >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends bsdextrautils binutils
+          fi
+
+      - name: Doctor
+        run: bash scripts/run.sh doctor
+
+      - name: Unit tests
+        run: bash scripts/run.sh test
+
+      - name: Golden outputs
+        run: bash scripts/run.sh verify
+
+      - name: Full run
+        run: bash scripts/run.sh all
+
+      - name: Keep the run log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: run-log
+          path: artifacts/logs/*.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+  compat:
+    name: Unit tests on Python 3.8
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # pyproject.toml promises requires-python >= 3.8; the official 3.8 image
+    # is the cheapest way to prove it on a real interpreter.
+    container: python:3.8-slim
+    env:
+      PYTHON: python
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Unit tests
+        run: bash scripts/run.sh test
+
+      - name: Golden outputs
+        run: bash scripts/run.sh verify
