@@ -37,3 +37,6 @@ report/build/*
 Thumbs.db
 .idea/
 .vscode/
+
+# Study guide (personal notes, kept local)
+STUDY_GUIDE.md
