@@ -1,0 +1,32 @@
+[*] ref_frame.bin: 59 bytes captured
+
+Link  [0:14]  Ethernet
+  destination MAC : 08:00:27:ab:cd:ef
+  source MAC      : 08:00:27:12:34:56
+  EtherType       : 0x0800  -> IPv4
+
+Internet  [14:34]  IPv4
+  version / IHL   : 4 / 5  -> header is 20 bytes
+  DSCP and ECN    : 0x00
+  total length    : 45  -> this header + everything it carries
+  identification  : 0x1c46
+  flags / offset  : 0x4000  (DF)
+  time to live    : 64
+  protocol        : 6  -> TCP
+  header checksum : 0x087d
+  source          : 10.0.0.4
+  destination     : 10.0.2.5
+
+Transport  [34:54]  TCP
+  source port     : 50000
+  destination port: 80  -> hand the data to whatever listens there
+  sequence        : 0x001a2b3c
+  acknowledgment  : 0x00e5f6a7
+  data offset     : 5  -> header is 20 bytes
+  flags           : 0x18  -> ACK+PSH
+  window          : 0xffff
+  checksum        : 0x6f69
+  urgent pointer  : 0x0000
+
+Application  [54:59]  payload
+  5 bytes: b'hello'
