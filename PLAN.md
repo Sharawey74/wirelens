@@ -4,7 +4,7 @@
 **Course:** Security in SE (AASTMT) · assigned on Google Classroom
 **Due:** Sunday 6 December 2026 · work is organized by tasks, not by dates
 **Hand-in:** one PDF report + one screen-recording link
-**Plan version:** 3
+**Plan version:** 4 · **Status:** Phases 0–5 done; next is Phase 6 (Task 4)
 
 ---
 
@@ -16,16 +16,16 @@
 | **Scope** | The 4 tasks in the TA's Classroom post: Build · Parse · Checksum · Cleartext |
 | **Source docs** | `Module1_Session1_Practical_Guide.md` (Ex 1, 2, 3) · `Module1_Session1_Home_Task.md` (Task 3) |
 | **Background docs** | `Module0_Session5_Practical_Guide.md` (Python reference) · `Module0_Session5_Home_Task.md` (context only) |
-| **Learning reference** | `STUDY_GUIDE.md` |
+| **Learning reference** | `STUDY_GUIDE.md` (kept local: git-ignored, not in the repo) |
 
 ### Success criteria (definition of done)
 
-- [ ] `build_frame.py` prints `MATCH`; `cmp` prints `IDENTICAL`
-- [ ] `parse_frame.py` prints `b'hello'` for both reference files and flags 1 padding byte in the 60-byte file
-- [ ] `ip_checksum.py` prints `0xf782`, `0x087d`, `0xffff → 0x0000`, `0x097d`
+- [x] `build_frame.py` prints `MATCH`; `cmp` prints `IDENTICAL`
+- [x] `parse_frame.py` prints `b'hello'` for both reference files and flags 1 padding byte in the 60-byte file
+- [x] `ip_checksum.py` prints `0xf782`, `0x087d`, `0xffff → 0x0000`, `0x097d`
 - [ ] `payload_harvester.py` recovers `USER admin`, `PASS Sup3rS3cr3t!`, `admin:s3cr3t`, shows `vault.lab.local`, and the TLS slot stays unreadable
-- [ ] Every task script prints the signature banner (name, ID, live timestamp)
-- [ ] `scripts/run.sh test` and `scripts/run.sh verify` pass on Windows (Git Bash), WSL and the Ubuntu VM
+- [ ] Every task script prints the signature banner (name, ID, live timestamp) — Tasks 1–3 and the forger so far
+- [ ] `scripts/run.sh test` and `scripts/run.sh verify` pass on Windows (Git Bash), WSL and the Ubuntu VM — Git Bash passes; WSL and VM not run yet
 - [ ] Recording 7–10 min (target ≈ 8), with voice, every TA-required segment present, link opens for "anyone with the link"
 - [ ] PDF report with name + ID, all code, outputs, screenshots, explanations and the recording link
 - [ ] Submitted on Classroom before Sunday 6 Dec
@@ -72,12 +72,16 @@ Pinned in `.python-version` (`3.12`) and declared in `pyproject.toml` (`requires
 |---------|----------------|---------------------------|
 | `bad interpreter: /usr/bin/env python3^M` / `$'\r': command not found` | Windows saves CRLF line endings | `.gitattributes` forces LF for `*.py`, `*.sh`; `.editorconfig` sets LF |
 | `Permission denied` on `./scripts/run.sh` | Windows doesn't record the execute bit | `git update-index --chmod=+x scripts/run.sh` once; or call `bash scripts/run.sh` |
-| `UnicodeEncodeError` on Windows | Box-drawing (`═`) and `—` characters when output is piped/redirected with a legacy code page | `run.sh` exports `PYTHONUTF8=1`; `signature.py` reconfigures stdout to UTF-8 |
+| `UnicodeEncodeError` on Windows, or `—` printed as `�` | Box-drawing (`═`) and `—` characters when output is piped/redirected with a legacy code page | `run.sh` exports `PYTHONUTF8=1`; `signature.py` reconfigures stdout **and stderr** to UTF-8 (stderr carries the `SystemExit` messages) |
 | `.bin` files missing or stale | Generated data must not travel through git | `.gitignore` excludes `artifacts/*`; generators recreate them |
 | `.venv` committed | Thousands of OS-specific files | `.gitignore` `.venv/`; fresh venv per machine |
 | Classmates see the solution | Public repo | **Private** repo |
 | `git clone` asks for a password | GitHub doesn't accept account passwords over HTTPS | Personal access token, or `gh auth login` |
 | `ensurepip is not available` | Ubuntu splits `venv` into a separate package | `sudo apt install python3-venv` (checked by `run.sh doctor`) |
+| `hexdump: command not found` in Git Bash | Git for Windows ships `cmp` and `diff`, not `hexdump` | `run.sh` falls back to a Python stand-in whose output is identical to `hexdump -C` (same for `strings -n 4`) |
+| `verify` reports every line as different on Windows | Python writes CRLF to a pipe; golden files are LF | `verify` strips `\r` before `diff` |
+| `python3` opens the Microsoft Store | `python3` on Windows can be the Store stub | `run.sh` runs each candidate before using it, and tries `.venv` first |
+| `bash scripts/run.sh` in PowerShell runs inside WSL | `bash.exe` on the Windows PATH is WSL's | On Windows, run `run.sh` from Git Bash |
 
 ---
 
@@ -102,13 +106,16 @@ Pinned in `.python-version` (`3.12`) and declared in `pyproject.toml` (`requires
 
 ```
 wirelens/
-├── STUDY_GUIDE.md                  concepts + every task explained (start here)
+├── PLAN.md                         this file: the plan and its checklists
+├── STUDY_GUIDE.md                  concepts + every task explained (local only, git-ignored)
 ├── README.md                       what it is, requirements, setup, how to run, academic notice
 ├── SECURITY.md                     lab-only scope, data is fake, safe-use rules
+├── CLAUDE.md                       rules for the coding assistant in this repo
+├── CHANGELOG.md                    one entry per phase (stands in for PR descriptions until Phase 7)
 ├── pyproject.toml                  project metadata, requires-python >= 3.8, no dependencies
 ├── requirements.txt                "# standard library only" (explicit: nothing to install)
 ├── .python-version                 3.12
-├── .gitignore                      venv, artifacts, caches, recordings, report build, secrets
+├── .gitignore                      venv, artifacts, caches, recordings, report build, secrets, study guide
 ├── .gitattributes                  LF for .py/.sh/.md, CRLF for .ps1, binary for .bin/.png/.pdf
 ├── .editorconfig                   UTF-8, LF, 4-space indent for Python
 │
@@ -128,17 +135,20 @@ wirelens/
 │
 ├── tests/
 │   ├── __init__.py
-│   ├── helpers.py                  temp workspace: chdir into a temp dir, run generators there
+│   ├── helpers.py                  temp workspace (generators run in a temp dir); guide_block() reads
+│   │                               the TA's expected output straight from docs/reference/
 │   ├── test_generators.py          sizes 59/60/640, slot frame sizes 66/73/116/75/91
 │   ├── test_build_frame.py         build() == ref bytes; length 59; field bytes at key offsets
 │   ├── test_parse_frame.py         boundaries 34/59, payload b'hello', padding detected, flags ACK+PSH
 │   ├── test_ip_checksum.py         0xf782, 0x087d, receiver 0x0000, TTL63 → 0x097d, odd-length padding
+│   ├── test_header_forger.py       output equals the Home Task's run; which forgeries still verify
 │   ├── test_payload_harvester.py   each slot's summary/payload, credentials found, TLS has no marker
 │   └── expected/                   golden outputs (banner off) the guide says each run must print
 │       ├── task1_build.txt
 │       ├── task2_parse.txt
 │       ├── task2_parse_padded.txt
 │       ├── task3_checksum.txt
+│       ├── task3_forge.txt
 │       └── task4_harvest.txt
 │
 ├── scripts/
@@ -150,7 +160,6 @@ wirelens/
 │   └── logs/                       one log file per run.sh all
 │
 ├── docs/
-│   ├── PLAN.md                     this file
 │   ├── RECORDING_SCRIPT.md         talking points per recording segment
 │   └── reference/                  the TA's 4 source markdown files, unedited
 │
@@ -187,17 +196,17 @@ python3 ../src/build_frame.py           # reads it, writes artifacts/built_frame
 
 | File | Purpose | Functions / main parts | Reads → Writes |
 |------|---------|------------------------|----------------|
-| `signature.py` | One shared identity banner | `banner(task_title)`, `footer(task_title)`; constants `STUDENT = "Abdelrhman Mohamed"`, `STUDENT_ID = "231027247"`, `COURSE`; switches stdout to UTF-8; silent when `PACKET_LAB_NO_BANNER=1` | — |
+| `signature.py` | One shared identity banner | `banner(task_title)`, `footer(task_title)`; constants `STUDENT = "Abdelrhman Mohamed"`, `STUDENT_ID = "231027247"`, `COURSE`; switches stdout and stderr to UTF-8; silent when `PACKET_LAB_NO_BANNER=1` | — |
 | `make_ref_frame.py` | Answer key, Tasks 1–3 | `main()` | → `ref_frame.bin`, `ref_frame_padded.bin` |
 | `make_lab_capture.py` | Fake capture, Task 4 | `ones_complement_sum`, `checksum`, `frame`, `slot`, `dns_query`, `tls_record`, `main` | → `lab_capture.bin` |
 | `build_frame.py` | **Task 1** | `build()` (TODO 1–3), `main()` | `ref_frame.bin` → `built_frame.bin` |
 | `parse_frame.py` | **Task 2** | `mac`, `ipv4`, `parse_ethernet`, `parse_ipv4` (TODO 1–2), `parse_tcp` (TODO 3), `main` (TODO 4) | `ref_frame*.bin` → screen |
-| `ip_checksum.py` | **Task 3** | `ones_complement_sum`, `checksum`, `read_ip_header`, `show_words`, `receiver_check`, `tamper_ttl`, `main` | `ref_frame.bin` → screen |
+| `ip_checksum.py` | **Task 3** | `ones_complement_sum`, `checksum`, `zero_checksum`, `read_ip_header`, `show_words`, `receiver_check`, `tamper_ttl`, `main` | `ref_frame.bin` → screen |
 | `payload_harvester.py` | **Task 4** | `ipv4`, `carve` (TODO 1–2), `main` | `lab_capture.bin` → screen |
 | `header_forger.py` | Optional Task 3 demo | `recompute` (TODO 1), `save`, `report`, `main` (TODO 2–3) | `ref_frame.bin` → `forged_*.bin` |
 
 **Error handling added to the task scripts** (affects only failure paths, never the expected output):
-missing input file → `SystemExit("<file> not found — run: scripts/run.sh gen")`; file shorter than the headers need → `SystemExit` with the required vs actual length; unknown EtherType/protocol → reported, not crashed (already in the starters).
+missing input file → `SystemExit("<file> not found — run: scripts/run.sh gen")`; file shorter than the headers need, or than the IPv4 total length claims → `SystemExit` naming the header and the required vs actual length; unknown EtherType/protocol → reported, not crashed (already in the starters); `ip_checksum.py` exits with a message on a non-IPv4 frame or an IHL below 5.
 
 ### 3.5 Signature banner (spec)
 
@@ -220,25 +229,25 @@ missing input file → `SystemExit("<file> not found — run: scripts/run.sh gen
 
 ## 4. Runner — `scripts/run.sh`
 
-Generated with the **launcher** skill (the one that normally produces `run.ps1`), this time as a bash script. Runs on WSL, the Ubuntu VM, GitHub Actions and Windows Git Bash.
+Written to the **launcher** skill's preflight and console-output rules, as a bash script; the skill's service, port and readiness parts don't apply to a task runner. Runs on WSL, the Ubuntu VM, GitHub Actions and Windows Git Bash.
 
 | Command | What it does |
 |---------|--------------|
 | `run.sh doctor` | Checks Python ≥ 3.8 (expects 3.12), `venv` module, `cmp`, `hexdump`, `strings`, git; prints a pass/fail table |
 | `run.sh setup` | Creates `.venv` with the chosen Python and activates it for the run |
 | `run.sh gen` | Runs both generators inside `artifacts/` |
-| `run.sh task1` | Build frame → `cmp` → `hexdump -C` |
+| `run.sh task1` | Build frame → `cmp` → `hexdump -C` (Python stand-in when `hexdump` is missing) |
 | `run.sh task2` | Parse `ref_frame.bin`, then `ref_frame_padded.bin` |
 | `run.sh task3` | Checksum inspection |
-| `run.sh task4` | Payload harvester (+ `strings -n 4` cross-check) |
+| `run.sh task4` | Payload harvester (+ `strings -n 4` cross-check, stand-in when missing) |
 | `run.sh forge` | Optional `header_forger.py` |
 | `run.sh all` | `doctor → gen → task1 → task2 → task3 → task4`, output also saved to `artifacts/logs/run-<timestamp>.log` |
 | `run.sh test` | `python3 -m unittest discover -s tests -v` |
-| `run.sh verify` | Runs every task with the banner off and `diff`s against `tests/expected/` |
+| `run.sh verify` | Runs every task, and the forger, with the banner off and `diff`s against `tests/expected/` |
 | `run.sh clean` | Empties `artifacts/` (keeps `.gitkeep`) |
 | `run.sh help` | Usage |
 
-**Script behaviors:** `set -euo pipefail`; all paths resolved from the script's own location (works from any folder); `PYTHONUTF8=1`; refuses to run as root; coloured `[PASS]/[FAIL]` lines; non-zero exit on any failure so CI fails loudly.
+**Script behaviors:** `set -euo pipefail`; all paths resolved from the script's own location (works from any folder); `PYTHONUTF8=1`; refuses to run as root; coloured `[PASS]/[FAIL]` lines (plain when not a terminal, and in the log); non-zero exit on any failure so CI fails loudly. Picks `.venv`'s Python first, then `python3.12`, `python3`, `python`, running each to confirm it (override with `PYTHON=`). A task whose script isn't written yet prints `[SKIP]` with the phase that adds it; task commands generate missing `.bin` inputs first.
 
 ---
 
@@ -255,13 +264,14 @@ Generated with the **launcher** skill (the one that normally produces `run.ps1`)
 
 | Test file | Cases |
 |-----------|-------|
-| `test_generators.py` | ref 59 B, padded 60 B with last byte `00`, capture 640 B, slot frame sizes 66/73/116/75/91 |
+| `test_generators.py` | ref 59 B, padded 60 B with last byte `00`, capture 640 B, slot frame sizes 66/73/116/75/91; banner shows name + ID, silent with `PACKET_LAB_NO_BANNER=1` |
 | `test_build_frame.py` | `build()` equals `ref_frame.bin`; length 59; byte 14 = `0x45`; bytes 16–17 = 45; byte 46 = `0x50`; byte 47 = `0x18` |
 | `test_parse_frame.py` | `parse_ipv4` returns `(6, 34, 59)`; payload `b'hello'` for both files; padding note printed for the 60-byte file; flags text `ACK+PSH` |
 | `test_ip_checksum.py` | zeroed sum `0xf782`; checksum `0x087d`; receiver complement `0x0000`; TTL 63 → `0x097d`; odd-length input padded |
 | `test_payload_harvester.py` | slot 0–2 TCP summaries; slot 3 UDP; credentials in slots 0, 1, 2; Basic decodes to `admin:s3cr3t`; slot 4 contains no marker |
+| `test_header_forger.py` | output equals the Home Task's printed run; `forged_spoof.bin` verifies, `forged_sloppy.bin` doesn't; `recompute()` makes any edit valid |
 
-Tests run the generators in a **temporary folder**, so they never depend on, or overwrite, your real `artifacts/`.
+Tests run the generators in a **temporary folder**, so they never depend on, or overwrite, your real `artifacts/`. Where a guide prints the expected output itself, the test reads it from `docs/reference/` at run time (`tests/helpers.guide_block`), so it can't drift from the TA's text. Each task test also covers its golden file, the banner and the failure paths.
 
 ---
 
@@ -292,7 +302,7 @@ Tests run the generators in a **temporary folder**, so they never depend on, or 
 | Shell | Bash (`run.sh`) · Git Bash on Windows | Running everything |
 | Linux test OS | WSL with Ubuntu 24.04 | Linux verification before the VM |
 | Final run OS | Ubuntu 24.04 in VirtualBox | Final runs, screenshots, recording |
-| Linux tools | `cmp` (diffutils), `hexdump` (`bsdextrautils`), `strings` (`binutils`), `diff` | Independent checks, golden tests |
+| Linux tools | `cmp` (diffutils), `hexdump` (`bsdextrautils`), `strings` (`binutils`), `diff` | Independent checks, golden tests (Git Bash: `run.sh` uses Python stand-ins for `hexdump`/`strings`) |
 | Recording | **Windows Snipping Tool** (see §10) | Screen + voice |
 | Hosting | Google Drive (same account as Classroom) | Recording link |
 | Report | Markdown → PDF (see §11) | Final PDF |
@@ -302,9 +312,9 @@ Tests run the generators in a **temporary folder**, so they never depend on, or 
 ## 8. Prerequisites checklist
 
 ### Windows
-- [ ] Python 3.12 — `python3.12 --version` (installed via uv; there is no `py` launcher)
-- [ ] Git (includes Git Bash) — `git --version`
-- [ ] GitHub account; private repo `wirelens` created; token or `gh` login ready
+- [x] Python 3.12 — `python3.12 --version` (installed via uv; there is no `py` launcher)
+- [x] Git (includes Git Bash) — `git --version`
+- [x] GitHub account; private repo `wirelens` created; token or `gh` login ready
 - [ ] Snipping Tool up to date (Microsoft Store) — the record button with microphone is available
 
 ### WSL
@@ -322,49 +332,51 @@ Tests run the generators in a **temporary folder**, so they never depend on, or 
 
 ## 9. Task breakdown with checklists
 
+**Git:** each phase gets its own branch cut from `main` and follows the git-workflow skill: Conventional Commits, one commit per file. So a phase's "Commit" line names its main commit, not its only one. Phases 1–6 reach `main` by a direct fast-forward push (`git push origin <branch>:main`). **From Phase 7, when CI arrives, every phase goes through a pull request.** `CHANGELOG.md` records each phase.
+
 ### Phase 0 — Repository scaffold (Windows)
-- [ ] Create private repo `wirelens`; clone on Windows
-- [ ] Add root files: `README.md`, `SECURITY.md`, `pyproject.toml`, `requirements.txt`, `.python-version`, `.gitignore`, `.gitattributes`, `.editorconfig`
-- [ ] Create folders: `src/`, `tests/expected/`, `scripts/`, `artifacts/` (+ `.gitkeep`), `docs/reference/`, `report/screenshots/`, `.github/workflows/`
-- [ ] `STUDY_GUIDE.md` at the repo root; `PLAN.md` in `docs/`; the 4 TA files in `docs/reference/`
-- [ ] `python3.12 -m venv .venv` → `.venv\Scripts\Activate.ps1`
-- [ ] Commit `chore: project scaffold` → push
+- [x] Create private repo `wirelens`; clone on Windows
+- [x] Add root files: `README.md`, `SECURITY.md`, `pyproject.toml`, `requirements.txt`, `.python-version`, `.gitignore`, `.gitattributes`, `.editorconfig`
+- [x] Create folders: `src/`, `tests/expected/`, `scripts/`, `artifacts/` (+ `.gitkeep`), `docs/reference/`, `report/screenshots/`, `.github/workflows/`
+- [x] `STUDY_GUIDE.md` at the repo root; `PLAN.md` in `docs/`; the 4 TA files in `docs/reference/` (later: `PLAN.md` moved to the root, `STUDY_GUIDE.md` git-ignored)
+- [x] `python3.12 -m venv .venv` → `.venv\Scripts\Activate.ps1`
+- [x] Commit `chore: project scaffold` → push
 
 ### Phase 1 — Generators + signature
-- [ ] `src/make_ref_frame.py`, `src/make_lab_capture.py` copied **unchanged**
-- [ ] `src/signature.py` (`banner`, `footer`, UTF-8, `PACKET_LAB_NO_BANNER`)
-- [ ] Run generators in `artifacts/`: 59 B, 60 B, 640 B with slots 66/73/116/75/91
-- [ ] `tests/helpers.py`, `tests/test_generators.py` pass
-- [ ] Commit `feat: generators and signature banner`
+- [x] `src/make_ref_frame.py`, `src/make_lab_capture.py` copied **unchanged**
+- [x] `src/signature.py` (`banner`, `footer`, UTF-8, `PACKET_LAB_NO_BANNER`)
+- [x] Run generators in `artifacts/`: 59 B, 60 B, 640 B with slots 66/73/116/75/91
+- [x] `tests/helpers.py`, `tests/test_generators.py` pass
+- [x] Committed on `feat/phase-1-generators` as 6 commits, one per file (`feat(generators): add the ta's two generators unchanged`, `feat(signature): …`, tests); pushed to `main`
 
 ### Phase 2 — Runner
-- [ ] Generate `scripts/run.sh` with the launcher skill (bash): all commands in §4
-- [ ] `git update-index --chmod=+x scripts/run.sh`
-- [ ] `bash scripts/run.sh doctor` and `gen` work in Git Bash
-- [ ] Commit `build: add run.sh runner`
+- [x] Write `scripts/run.sh` to the launcher skill's rules (bash): all commands in §4
+- [x] `git update-index --chmod=+x scripts/run.sh`
+- [x] `bash scripts/run.sh doctor` and `gen` work in Git Bash (`hexdump` missing → Python stand-in, identical output)
+- [x] Committed on `build/phase-2-runner` (`build(runner): add run.sh for generators, tasks, tests and checks`); pushed to `main`
 
 ### Phase 3 — Task 1: Build the frame
-- [ ] `src/build_frame.py` from the starter; TODO 1 (TCP pack), TODO 2 (`version_ihl`, `total_length`), TODO 3 (concatenate)
-- [ ] Banner/footer + file-missing handling
-- [ ] `run.sh task1` → `built 59 bytes`, `MATCH`
-- [ ] `tests/test_build_frame.py` passes; `tests/expected/task1_build.txt` added
-- [ ] Commit `feat(task1): build reference frame`
+- [x] `src/build_frame.py` from the starter; TODO 1 (TCP pack), TODO 2 (`version_ihl`, `total_length`), TODO 3 (concatenate)
+- [x] Banner/footer + file-missing handling
+- [x] `run.sh task1` → `built 59 bytes`, `MATCH`
+- [x] `tests/test_build_frame.py` passes; `tests/expected/task1_build.txt` added
+- [x] Committed on `feat/phase-3-build-frame` (`feat(task1): build the reference frame with struct.pack`, tests, golden file); pushed to `main`
 
 ### Phase 4 — Task 2: Parse the frame
-- [ ] `src/parse_frame.py` from the starter; TODO 1 (nibbles), TODO 2 (boundaries), TODO 3 (data offset + flag names), TODO 4 (payload slice)
-- [ ] Banner/footer + error handling
-- [ ] `run.sh task2` → `b'hello'` twice, padding line on the 60-byte file
-- [ ] Every printed field checked against STUDY_GUIDE §A3
-- [ ] `tests/test_parse_frame.py` passes; both expected files added
-- [ ] Commit `feat(task2): parse frame outside-in`
+- [x] `src/parse_frame.py` from the starter; TODO 1 (nibbles), TODO 2 (boundaries), TODO 3 (data offset + flag names), TODO 4 (payload slice)
+- [x] Banner/footer + error handling
+- [x] `run.sh task2` → `b'hello'` twice, padding line on the 60-byte file
+- [x] Every printed field checked against STUDY_GUIDE §A3 (26 checks per file, 0 mismatches)
+- [x] `tests/test_parse_frame.py` passes; both expected files added
+- [x] Committed on `feat/phase-4-parse-frame` (`feat(task2): parse the frame outside-in from its headers`, tests, golden files); pushed to `main`
 
 ### Phase 5 — Task 3: Checksum inspection
-- [ ] `src/ip_checksum.py` written from scratch to the STUDY_GUIDE Task 3 requirements (IHL-based length, 10 words, sum, match, receiver check, TTL 63)
-- [ ] Banner/footer
-- [ ] `run.sh task3` → `0xf782`, `0x087d`, `0xffff → 0x0000`, `0x097d`
-- [ ] `tests/test_ip_checksum.py` passes; expected file added
-- [ ] *(Optional)* `src/header_forger.py` → `forged_spoof.bin  src 10.0.0.99 … valid`; `run.sh forge`
-- [ ] Commit `feat(task3): IPv4 checksum inspection`
+- [x] `src/ip_checksum.py` written from scratch to the STUDY_GUIDE Task 3 requirements (IHL-based length, 10 words, sum, match, receiver check, TTL 63)
+- [x] Banner/footer
+- [x] `run.sh task3` → `0xf782`, `0x087d`, `0xffff → 0x0000`, `0x097d`
+- [x] `tests/test_ip_checksum.py` passes; expected file added
+- [x] *(Optional)* `src/header_forger.py` → `forged_spoof.bin  src 10.0.0.99 … valid`; `run.sh forge`
+- [x] Committed on `feat/phase-5-ip-checksum` (`feat(task3): compute and verify the ipv4 checksum by hand`, `feat(forge): add the optional header forger demo`, tests, golden files)
 
 ### Phase 6 — Task 4: Cleartext detection
 - [ ] `src/payload_harvester.py` from the starter; TODO 1 (ports + payload start), TODO 2 (end at `14 + total_length`, summary)
@@ -379,7 +391,7 @@ Tests run the generators in a **temporary folder**, so they never depend on, or 
 - [ ] `run.sh all` — completes, log written
 - [ ] `.github/workflows/ci.yml` added; push → Actions tab shows green
 - [ ] README finished (setup for Windows/WSL/VM, run commands, test commands)
-- [ ] Commit `ci: add GitHub Actions` → push
+- [ ] Commit `ci: add GitHub Actions`; this phase opens the first pull request (PRs from here on)
 
 ### Phase 8 — WSL verification
 - [ ] `git clone` into `~/wirelens` (Linux home, not `/mnt/c`)
