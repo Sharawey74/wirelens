@@ -2,6 +2,27 @@
 
 One entry per phase of [docs/PLAN.md](docs/PLAN.md) §9, newest first. Until Phase 7 (when CI arrives), phases reach `main` without pull requests, so this file is the record of what each phase delivered and how it was verified.
 
+## Phase 5: Task 3, IPv4 checksum
+
+Branch `feat/phase-5-ip-checksum`.
+
+- `src/ip_checksum.py` was written from scratch to the Exercise 3 requirements:
+  - functions `ones_complement_sum`, `checksum`, `read_ip_header` (length from IHL), `show_words`, `receiver_check`, `tamper_ttl`
+  - prints each word with its running sum and field name, then sum, computed and carried checksum, and whether they match
+  - receiver check, then TTL 63 and the edited header verifying again
+  - clear exits for a missing file, a short file, a non-IPv4 frame or a bad IHL
+- The guide's four "reproduce exactly" lines appear verbatim (Practical Guide spacing, not STUDY_GUIDE's). The running sums match STUDY_GUIDE step 3 (`452d` … `f782`).
+- `src/header_forger.py` (optional) is the Home Task starter, extracted byte-for-byte, with its 3 TODOs filled in, plus the banner and a missing-input exit. Its output is identical to the Home Task's printed run, including `forged_spoof.bin … src 10.0.0.99 … cksum 0x081e  valid`.
+- `tests/helpers.guide_block()` reads expected output straight from `docs/reference/`. The guide-derived tests can't drift from the TA's text.
+- Golden files: `task3_checksum.txt` (from the run, checked above) and `task3_forge.txt` (the Home Task's own block). `run.sh verify` now also checks the forger.
+- `tests/test_ip_checksum.py`: the PLAN §5 row, plus carry folding, the guide lines, a stale-checksum mismatch, IHL 6 (12 words) and the failure paths.
+- `tests/test_header_forger.py`: the exact guide output, which forgeries verify and which don't, and that `recompute()` makes any edit valid.
+- Verified:
+  - `run.sh task3` → `0xf782`, `0x087d`, `0xffff -> 0x0000`, `0x097d`.
+  - `run.sh forge` → the five guide rows.
+  - `run.sh verify` → 5 checked, 0 failed.
+  - `run.sh test` → `Ran 72 tests … OK`.
+
 ## Phase 4: Task 2, parse the frame
 
 Branch `feat/phase-4-parse-frame`.
