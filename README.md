@@ -25,7 +25,8 @@ a forgeable IPv4 checksum and credentials sent in cleartext.
 
 ```
 wirelens/
-├── STUDY_GUIDE.md        concepts and every task explained (start here)
+├── PLAN.md               project plan, phases and checklists
+├── CHANGELOG.md          what each phase delivered and how it was verified
 ├── README.md
 ├── SECURITY.md           lab-only scope and safe-use rules
 ├── pyproject.toml        project metadata (no dependencies)
@@ -35,7 +36,7 @@ wirelens/
 ├── tests/                unit tests and golden outputs in tests/expected/
 ├── scripts/              run.sh runner
 ├── artifacts/            generated .bin files and logs (git-ignored)
-├── docs/                 PLAN.md and the TA's reference files
+├── docs/                 the TA's reference files (docs/reference/)
 └── report/               report source, screenshots, built PDF (git-ignored)
 ```
 
@@ -86,8 +87,10 @@ A task whose script isn't written yet prints `[SKIP]` and the phase that adds it
 
 ## Documentation
 
-- [STUDY_GUIDE.md](STUDY_GUIDE.md): background and a walkthrough of every task
-- [docs/PLAN.md](docs/PLAN.md): project plan, environment decisions and phases
+- [PLAN.md](PLAN.md): project plan, environment decisions, phases and their checklists
+- [CHANGELOG.md](CHANGELOG.md): what each phase delivered and how it was verified
+- `STUDY_GUIDE.md`: background and a walkthrough of every task. A personal study
+  file, kept local and git-ignored, so it isn't in the repository
 - [SECURITY.md](SECURITY.md): scope and safe-use rules
 
 ## Academic integrity
