@@ -26,13 +26,18 @@ DASH = " — "          # —
 
 
 def _use_utf8_stdout():
-    """Make box-drawing characters safe on a legacy Windows code page or a pipe."""
-    reconfigure = getattr(sys.stdout, "reconfigure", None)
-    if reconfigure is not None:
-        try:
-            reconfigure(encoding="utf-8")
-        except (ValueError, OSError):
-            pass
+    """Make box-drawing characters safe on a legacy Windows code page or a pipe.
+
+    stderr too: a task's SystemExit message ("... not found — run: ...")
+    is printed there, and its dash would otherwise turn into a '?' box.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(encoding="utf-8")
+            except (ValueError, OSError):
+                pass
 
 
 _use_utf8_stdout()
