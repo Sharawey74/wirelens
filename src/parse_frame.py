@@ -6,6 +6,8 @@ Usage:  python3 parse_frame.py [frame.bin]
 
 Run it from artifacts/ (it reads the current directory):
     cd artifacts && python3 ../src/parse_frame.py ref_frame_padded.bin
+
+Read the bytes back into fields, outside-in, following each header's next-layer pointer.
 """
 import os
 import struct
@@ -14,7 +16,6 @@ import sys
 import signature
 
 TITLE = "Task 2 — Parse the Frame"
-
 
 def need(frame, upto, what, path):
     """Stop with a clear message if the file is too short for the next slice.
@@ -31,16 +32,13 @@ PROTOCOLS = {1: "ICMP", 6: "TCP", 17: "UDP"}
 TCP_FLAGS = [(0x20, "URG"), (0x10, "ACK"), (0x08, "PSH"),
              (0x04, "RST"), (0x02, "SYN"), (0x01, "FIN")]
 
-
 def mac(raw):
     """Six raw bytes -> the printed form 08:00:27:ab:cd:ef."""
     return ":".join(f"{b:02x}" for b in raw)
 
-
 def ipv4(raw):
     """Four raw bytes -> dotted decimal."""
     return ".".join(str(b) for b in raw)
-
 
 def parse_ethernet(frame):
     """Read frame[0:14]. Returns (ethertype, offset of the next header).
@@ -55,19 +53,18 @@ def parse_ethernet(frame):
           f"{ETHERTYPES.get(ethertype, 'unknown — look it up in the IANA registry')}")
     return ethertype, 14
 
-
 def parse_ipv4(frame, off):
     """Read the IPv4 header at `off`. Returns (protocol, transport offset, end)."""
     (version_ihl, tos, total_length, ident, flags_frag,
      ttl, proto, checksum, src, dst) = struct.unpack("!BBHHHBBH4s4s", frame[off:off + 20])
 
     # TODO 1: byte 14 packs two 4-bit fields. Split it:
-    #   version    = the HIGH nibble  (shift right by 4)
-    #   ihl        = the LOW nibble   (mask with 0x0F)
+    #   version    = the HIGH nibble  (shift right by 4) = 4
+    #   ihl        = the LOW nibble   (mask with 0x0F) = 5
     #   header_len = ihl x 4, because IHL counts 32-bit words
     version = version_ihl >> 4         # 0x45 -> 4
     ihl = version_ihl & 0x0F           # 0x45 -> 5
-    header_len = ihl * 4               # 5 words -> 20 bytes
+    header_len = ihl * 4               # 5 words -> 20 bytes (5 x 4 = 20)
 
     print(f"\nInternet  [{off}:{off + header_len}]  IPv4")
     print(f"  version / IHL   : {version} / {ihl}  -> header is {header_len} bytes")
@@ -89,7 +86,6 @@ def parse_ipv4(frame, off):
     transport_off = off + header_len   # 14 + 20 = 34
     end = off + total_length           # 14 + 45 = 59, padding excluded
     return proto, transport_off, end
-
 
 def parse_tcp(frame, off):
     """Read the TCP header at `off`. Returns the offset where the payload starts."""
@@ -115,7 +111,6 @@ def parse_tcp(frame, off):
     print(f"  checksum        : 0x{checksum:04x}")
     print(f"  urgent pointer  : 0x{urgent:04x}")
     return off + header_len
-
 
 def main():
     path = sys.argv[1] if len(sys.argv) > 1 else "ref_frame.bin"
@@ -156,7 +151,6 @@ def main():
         print(f"  ({len(frame) - end} trailing byte(s) at [{end}:{len(frame)}] are "
               "padding, not payload)")
     signature.footer(TITLE)
-
 
 if __name__ == "__main__":
     main()

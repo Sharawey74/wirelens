@@ -39,7 +39,6 @@ TCP_CHECKSUM = 0x6F69                     # covers a pseudo-header, beyond this 
 
 PAYLOAD = b"hello"
 
-
 def build():
     # --- innermost first: TCP over the payload -------------------------------
     # TODO 1: pack the TCP header with '!HHLLBBHHH' — nine fields, in this order:
@@ -48,8 +47,12 @@ def build():
     # `data_offset` below is the high nibble of one byte (5 four-byte words = a
     # 20-byte header), and the low nibble is reserved and stays 0.
     # Put your packed header in `tcp` below — it starts empty as b"".
-    data_offset = (5 << 4)
+
+    data_offset = (5 << 4)  #It's a TCP field that tells the receiver how long the TCP header is
     tcp = struct.pack(
+
+        # struct.pack turns Python numbers into raw bytes. The text in quotes is its recipe: one letter per field, in order, and each letter says how many bytes that field takes.
+
         "!HHLLBBHHH",
         SRC_PORT, DST_PORT,                # H, H : 50000 -> 80
         SEQ, ACK,                          # L, L : stream positions
@@ -76,12 +79,13 @@ def build():
     )
 
     # --- and Ethernet around all of it ---------------------------------------
+    # Ethernet: "!6s6sH" is 6 (destination MAC) + 6 (source MAC) + 2 (EtherType) = 14 bytes
+
     eth = struct.pack("!6s6sH", DST_MAC, SRC_MAC, ETHERTYPE_IPV4)
 
     # TODO 3: every wrap prepends, so the frame is the four pieces in wire
     #         order. Return them concatenated in place of the empty b"" below.
     return eth + ip + tcp + PAYLOAD
-
 
 def main():
     signature.banner(TITLE)
@@ -113,7 +117,6 @@ def main():
             print(f"    lengths differ: built {len(frame)} != reference {len(reference)}")
 
     signature.footer(TITLE)
-
 
 if __name__ == "__main__":
     main()
