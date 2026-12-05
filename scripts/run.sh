@@ -332,7 +332,37 @@ cmd__all() {
 
 cmd_test() {
     section "Unit tests"
-    (cd "$ROOT" && "$PYTHON" -m unittest discover -s tests -v)
+    local status=0
+    (cd "$ROOT" && "$PYTHON" -m unittest discover -s tests -v) || status=$?
+    explain_tests
+    return "$status"
+}
+
+# Printed after the run, so the summary is the last thing on screen.
+explain_tests() {
+    section "What each test file checks"
+    cat <<'EOF'
+  test_generators.py         The TA's generators write the right input files:
+                             ref_frame.bin 59 B, the padded copy 60 B, and
+                             lab_capture.bin 640 B with 5 packets inside.
+  test_build_frame.py        Task 1: the built frame equals ref_frame.bin byte
+                             for byte; 59 bytes; the key bytes are right
+                             (0x45, total length 45, TCP length, flags); MATCH.
+  test_parse_frame.py        Task 2: every field is read correctly, the payload
+                             is b'hello' in both files, the extra byte is named
+                             as padding, and short or missing files fail clearly.
+  test_ip_checksum.py        Task 3: sum 0xf782, checksum 0x087d, the receiver
+                             gets 0x0000, TTL 63 gives 0x097d, and the output
+                             matches the TA's guide line by line.
+  test_header_forger.py      Optional demo: a header with a forged source IP
+                             still passes the checksum; output matches the TA's.
+  test_payload_harvester.py  Task 4: each packet's addresses and ports are right,
+                             the username and passwords are found, Basic auth
+                             decodes to admin:s3cr3t, the encrypted slot shows
+                             nothing readable.
+
+  Every test runs in a temporary folder, so artifacts/ is never touched.
+EOF
 }
 
 cmd_verify() {
