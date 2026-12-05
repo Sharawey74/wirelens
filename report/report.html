@@ -7,7 +7,7 @@
   /* Layout: technical-notes-pdf "professional" style (Arial, flat white pages,
      one .page div per printed page), recoloured so all text is pure black. */
   @page { size: A4; margin: 0; }
-  :root { --ink:#000; --line:#000; --line-soft:#b9b9b9; --tint:#f2f2f2; --tint2:#e6e6e6; }
+  :root { --ink:#000; --line:#000; --line-soft:#c7d2de; --tint:#eaf1fc; --tint2:#dbe7f8; --accent:#2358a8; }
   * { box-sizing: border-box; color: #000 !important; }
   html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   html, body { margin: 0; padding: 0; }
@@ -26,7 +26,7 @@
   .footer-note { position: absolute; left: 16mm; right: 16mm; bottom: 8mm; font-size: 9px;
                  border-top: 1px solid var(--line-soft); padding-top: 1.2mm; display: flex; justify-content: space-between; }
 
-  .intro-box { border: 1px solid var(--line-soft); border-left: 4px solid var(--line); border-radius: 3px;
+  .intro-box { border: 1px solid var(--line-soft); border-left: 4px solid var(--accent); border-radius: 3px;
                padding: 7px 12px; margin-bottom: 3.5mm; font-size: 12.3px; line-height: 1.5; background: var(--tint); }
   h2.sec { font-weight: 700; font-size: 14px; margin: 4mm 0 2mm; border-bottom: 1.5px solid var(--line-soft);
            padding-bottom: 1mm; text-transform: uppercase; letter-spacing: .3px; }
@@ -38,22 +38,22 @@
   ul.chk li { font-size: 12px; line-height: 1.5; margin: 1mm 0; padding-left: 20px; position: relative; }
   ul.chk li::before { content: "\2713"; font-weight: 700; position: absolute; left: 2px; }
 
-  .box { border: 1px solid var(--line-soft); border-left: 4px solid var(--line); border-radius: 3px;
+  .box { border: 1px solid var(--line-soft); border-left: 4px solid var(--accent); border-radius: 3px;
          padding: 7px 11px; background: var(--tint); margin: 2mm 0; font-size: 12px; line-height: 1.5; }
   .box-title { font-weight: 700; font-size: 12.5px; margin-bottom: 1.2mm; }
   .box p:last-child { margin-bottom: 0; }
 
   table { border-collapse: collapse; width: 100%; margin: 1.5mm 0 3mm; font-size: 11px; }
   th, td { border: 1px solid var(--line-soft); padding: 3.5px 7px; text-align: left; vertical-align: top; line-height: 1.4; }
-  th { font-weight: 700; background: var(--tint2); border-color: #9a9a9a; }
-  tr:nth-child(even) td { background: #fafafa; }
+  th { font-weight: 700; background: var(--tint2); border-color: #aebfd3; }
+  tr:nth-child(even) td { background: #f6f9fd; }
   td.num, th.num { text-align: right; }
   td.id { font-weight: 700; white-space: nowrap; }
 
   /* .qcard: one full-width card per substantial entry (from the skill), monochrome */
   .qcard { border: 1px solid var(--line-soft); border-radius: 6px; margin: 2.2mm 0; background: #fff; overflow: hidden; break-inside: avoid; }
   .qcard-head { display: flex; align-items: center; gap: 7px; padding: 5px 10px; background: var(--tint2); border-bottom: 1px solid var(--line-soft); }
-  .qnum { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; background: #000; color: #fff !important;
+  .qnum { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff !important;
           font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
   .qtitle { font-weight: 700; font-size: 12.8px; }
   .qbody { padding: 6px 12px 8px; font-size: 12px; line-height: 1.5; }
