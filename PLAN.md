@@ -4,7 +4,7 @@
 **Course:** Security in SE (AASTMT) · assigned on Google Classroom
 **Due:** Sunday 6 December 2026 · work is organized by tasks, not by dates
 **Hand-in:** one PDF report + one screen-recording link
-**Plan version:** 4 · **Status:** Phases 0–10 done (Phase 7 merged as PR #1); next is Phases 11–12 (recording, report), then PR #2
+**Plan version:** 4 · **Status:** Phases 0–12 done (Phase 7 merged as PR #1); the recording link goes on the report cover, then PR #2 and Phase 13 (submit)
 
 ---
 
@@ -26,8 +26,8 @@
 - [x] `payload_harvester.py` recovers `USER admin`, `PASS Sup3rS3cr3t!`, `admin:s3cr3t`, shows `vault.lab.local`, and the TLS slot stays unreadable
 - [x] Every task script prints the signature banner (name, ID, live timestamp) — all four tasks and the forger
 - [x] `scripts/run.sh test` and `scripts/run.sh verify` pass on Windows (Git Bash), WSL and the Ubuntu VM — and in CI on Python 3.12 and 3.8
-- [ ] Recording 7–10 min (target ≈ 8), with voice, every TA-required segment present, link opens for "anyone with the link"
-- [ ] PDF report with name + ID, all code, outputs, screenshots, explanations and the recording link
+- [x] Recording 7–10 min (target ≈ 8), with voice, every TA-required segment present — recorded; the Drive link ("anyone with the link") still goes on the report cover
+- [x] PDF report with name + ID, all code, outputs, screenshots, explanations — built; only the recording link is left to fill in
 - [ ] Submitted on Classroom before Sunday 6 Dec
 
 ---
@@ -168,10 +168,11 @@ wirelens/
 │   └── reference/                  the TA's 4 source markdown files, unedited
 │
 └── report/
-    ├── report.md                   report source
+    ├── report.html                 report source (Arial, black; code pulled in from src/ at build time)
+    ├── make_report.py              builds the PDF: fills the code, prints with headless Chrome/Edge
     ├── screenshots/                env-setup.png, t1-build.png, t2-parse.png, t2-parse-padded.png,
-    │                               t3-checksum.png, t4-harvest.png, (t3-forger.png)
-    └── build/                      git-ignored: Packet_Lab_Report_Abdelrhman_Mohamed_231027247.pdf
+    │                               t3-checksum.png, t4-harvest.png, t3-forger.png, tests-pass.png
+    └── build/                      git-ignored: WireLens_Report_Abdelrhman_Mohamed_231027247.pdf
 ```
 
 **Naming decisions**
@@ -246,7 +247,7 @@ Written to the **launcher** skill's preflight and console-output rules, as a bas
 | `run.sh task4` | Payload harvester (+ `strings -n 4` cross-check, stand-in when missing) |
 | `run.sh forge` | Optional `header_forger.py` |
 | `run.sh all` | `doctor → gen → task1 → task2 → task3 → task4`, output also saved to `artifacts/logs/run-<timestamp>.log` |
-| `run.sh test` | `python3 -m unittest discover -s tests -v` |
+| `run.sh test` | `python3 -m unittest discover -s tests -v`, then a short note on what each test file checks |
 | `run.sh verify` | Runs every task, and the forger, with the banner off and `diff`s against `tests/expected/` |
 | `run.sh clean` | Empties `artifacts/` (keeps `.gitkeep`) |
 | `run.sh help` | Usage |
@@ -319,18 +320,18 @@ Tests run the generators in a **temporary folder**, so they never depend on, or 
 - [x] Python 3.12 — `python3.12 --version` (installed via uv; there is no `py` launcher)
 - [x] Git (includes Git Bash) — `git --version`
 - [x] GitHub account; private repo `wirelens` created; token or `gh` login ready
-- [ ] Snipping Tool up to date (Microsoft Store) — the record button with microphone is available
+- [x] Snipping Tool up to date (Microsoft Store) — the record button with microphone is available
 
 ### WSL
-- [ ] `wsl --install -d Ubuntu-24.04` (if not already installed)
-- [ ] `sudo apt update && sudo apt install -y python3 python3-venv git bsdextrautils binutils diffutils`
-- [ ] `python3 --version` → 3.12.x
-- [ ] Git sign-in ready inside WSL
+- [x] `wsl --install -d Ubuntu-24.04` (if not already installed)
+- [x] `sudo apt update && sudo apt install -y python3 python3-venv git bsdextrautils binutils diffutils`
+- [x] `python3 --version` → 3.12.x
+- [x] Git sign-in ready inside WSL
 
 ### Ubuntu VM
 - [x] Ubuntu 24.04 in VMware Workstation Pro (`open-vm-tools-desktop`); 4 GB RAM, 1 × 4 cores, 1 GB graphics memory; VM files on the NVMe SSD at `C:\VMs\Ubuntu`
 - [x] Same `apt` packages as WSL, plus `gh` (private-repo clone) and `open-vm-tools-desktop` (copy-paste)
-- [ ] Terminal font 14–16 pt for readable video
+- [x] Terminal font 14–16 pt for readable video (terminal zoom)
 
 ---
 
@@ -415,7 +416,7 @@ Phases 8 and 9 only run what is already on `main`, and Phase 13 is a tag, so non
 
 ### Phase 9 — Ubuntu VM verification
 - [x] Same steps as Phase 8 inside the VM: `doctor` with no warnings, `.venv` after `setup`, `Ran 92 tests … OK`, `6 checked, 0 failed`, `all` with every expected value, `cmp` → `IDENTICAL`, `strings -n 4` as expected
-- [ ] Fresh `run.sh clean && run.sh gen` before screenshots and recording
+- [x] Fresh `run.sh clean && run.sh gen` before screenshots and recording
 - [x] **No PR for this phase**, same as Phase 8. Nothing to fix
 
 ### Phase 10 — Screenshots (VM; WSL if the VM isn't ready)
@@ -430,14 +431,15 @@ Phases 8 and 9 only run what is already on `main`, and Phase 13 is a tag, so non
 - [x] Each task screenshot shows the banner with name, ID and timestamp (`doctor` and `test` are not task scripts, so `env-setup.png` and `tests-pass.png` have none)
 
 ### Phase 11 — Recording (see §10)
-- [ ] Write `docs/RECORDING_SCRIPT.md`
-- [ ] Rehearse once; time each segment
-- [ ] Record → review audio and readability → upload to Drive → share "Anyone with the link" → test in a private window
+- [x] Write `docs/RECORDING_SCRIPT.md`
+- [x] Rehearse once; time each segment
+- [x] Record → review audio and readability
+- [ ] Upload to Drive → share "Anyone with the link" → test in a private window → put the link on the report cover
 
 ### Phase 12 — Report PDF (see §11)
-- [ ] `report/report.md` following §11.1
-- [ ] Insert code, outputs, screenshots, explanations, recording link
-- [ ] Export PDF into `report/build/`; open and check every page
+- [x] `report/report.html` following §11.1, in the structured-register layout (WL-RPT-001)
+- [x] Insert code, outputs, screenshots, explanations and diagrams — recording link still a placeholder (`RECORDING_LINK`)
+- [x] Export PDF into `report/build/` (`python3 report/make_report.py` → `WireLens_Report_Abdelrhman_Mohamed_231027247.pdf`, 22 pages); every page checked
 - [ ] Tick Phases 8–12 here and add their CHANGELOG entries; open PR #2, CI green, merge
 
 ### Phase 13 — Submit
@@ -489,11 +491,11 @@ Keeping it short: show code as an overview (scroll + one sentence per TODO), don
 6. Upload the MP4 to Google Drive → **Share** → *Anyone with the link* → *Viewer* → copy the link.
 
 ### 10.4 Recording checklist
-- [ ] `run.sh clean && run.sh gen` just before recording
-- [ ] `clear` the terminal before each task
-- [ ] Banner visible at the start of every run
-- [ ] Speak in your own words; don't read the study guide aloud
-- [ ] No tokens, passwords, emails or notifications on screen
+- [x] `run.sh clean && run.sh gen` just before recording
+- [x] `clear` the terminal before each task
+- [x] Banner visible at the start of every run
+- [x] Speak in your own words; don't read the study guide aloud
+- [x] No tokens, passwords, emails or notifications on screen
 
 ---
 
@@ -511,7 +513,17 @@ Keeping it short: show code as an overview (scroll + one sentence per TODO), don
 8. **Task 4 — Cleartext** — approach · code · output · screenshot · *cleartext vs encrypted, why HTTPS/TLS*
 9. **Testing** — test matrix, `run.sh test` / `verify` results, CI badge/screenshot
 10. **Conclusion** — what was learned
-11. **Appendix** — run instructions, optional `header_forger.py` output
+11. **Appendix** — run instructions, optional `header_forger.py` output, full source of the four task scripts
+
+**As built (WL-RPT-001):** the structured-register layout: cover, summary with the numbers, naming convention (TASK / FIND / REC IDs), an at-a-glance table, then the sections above. Five diagrams (architecture, frame to scale, header chain, checksum trust, capture slots) and all 8 screenshots. Arial throughout (code in Consolas), black only.
+
+**Must include (from the Classroom brief: written answers, not just output):**
+
+- [x] Task 2: a written explanation of how each header names the next protocol (EtherType `0x0800` → IPv4, protocol `6` → TCP, port `80` → the application)
+- [x] Task 3: what the checksum verifies, what happens when a field is modified (TTL 63 → `0x097d`), and why a valid checksum is not proof of trust
+- [x] Task 4: the exposed credentials found (FTP `USER`/`PASS`, Basic auth → `admin:s3cr3t`, DNS name), cleartext vs encrypted traffic, and why HTTPS/TLS matters
+- [ ] Name and student ID on the cover, plus the recording link — name and ID done; link still to add
+- [ ] Ask the TA for the expected recording length (the brief leaves it blank; the plan targets ≈ 8 min)
 
 ### 11.2 PDF tool — options
 
@@ -520,7 +532,9 @@ Keeping it short: show code as an overview (scroll + one sentence per TODO), don
 | **Markdown → PDF with Pandoc** | Report lives in the repo next to the code; clean code blocks; rebuild any time | One-time install (Pandoc + a PDF engine) |
 | Word / Google Docs → Export PDF | Familiar; easy screenshot placement | Code formatting is manual; lives outside the repo |
 
-**Recommendation:** Markdown → PDF, so the report is rebuilt from the repo after any fix.
+| **HTML → PDF with headless Chrome** (chosen) | No install (Chrome/Edge already present); exact control of Arial, black-only styling and page footers; code pulled from `src/` at build time | Needs a Chromium browser |
+
+**Built with:** `report/report.html` + `report/make_report.py` (standard library), printed by headless Chrome. Rebuild after any fix with `python3 report/make_report.py`.
 
 ---
 
