@@ -4,7 +4,7 @@
 **Course:** Security in SE (AASTMT) · assigned on Google Classroom
 **Due:** Sunday 6 December 2026 · work is organized by tasks, not by dates
 **Hand-in:** one PDF report + one screen-recording link
-**Plan version:** 4 · **Status:** Phases 0–12 done (Phase 7 merged as PR #1); the recording link goes on the report cover, then PR #2 and Phase 13 (submit)
+**Plan version:** 4 · **Status:** Phases 0–12 done (Phase 7 merged as PR #1); next is PR #2, then Phase 13 (submit)
 
 ---
 
@@ -26,8 +26,8 @@
 - [x] `payload_harvester.py` recovers `USER admin`, `PASS Sup3rS3cr3t!`, `admin:s3cr3t`, shows `vault.lab.local`, and the TLS slot stays unreadable
 - [x] Every task script prints the signature banner (name, ID, live timestamp) — all four tasks and the forger
 - [x] `scripts/run.sh test` and `scripts/run.sh verify` pass on Windows (Git Bash), WSL and the Ubuntu VM — and in CI on Python 3.12 and 3.8
-- [x] Recording 7–10 min (target ≈ 8), with voice, every TA-required segment present — recorded; the Drive link ("anyone with the link") still goes on the report cover
-- [x] PDF report with name + ID, all code, outputs, screenshots, explanations — built; only the recording link is left to fill in
+- [x] Recording 7–10 min (target ≈ 8), with voice, every TA-required segment present — recorded, uploaded to Google Drive, linked on the report cover
+- [x] PDF report with name + ID, outputs, screenshots, explanations, diagrams, and the GitHub and recording links. No code blocks, by the student's choice: the code is in the linked repository
 - [ ] Submitted on Classroom before Sunday 6 Dec
 
 ---
@@ -434,12 +434,12 @@ Phases 8 and 9 only run what is already on `main`, and Phase 13 is a tag, so non
 - [x] Write `docs/RECORDING_SCRIPT.md`
 - [x] Rehearse once; time each segment
 - [x] Record → review audio and readability
-- [ ] Upload to Drive → share "Anyone with the link" → test in a private window → put the link on the report cover
+- [x] Upload to Drive → share "Anyone with the link" → put the link on the report cover
 
 ### Phase 12 — Report PDF (see §11)
 - [x] `report/report.html` following §11.1, in the structured-register layout (WL-RPT-001)
-- [x] Insert code, outputs, screenshots, explanations and diagrams — recording link still a placeholder (`RECORDING_LINK`)
-- [x] Export PDF into `report/build/` (`python3 report/make_report.py` → `WireLens_Report_Abdelrhman_Mohamed_231027247.pdf`, 22 pages); every page checked
+- [x] Insert outputs, screenshots, explanations, diagrams, and the GitHub and recording links (code blocks left out on request; the repository is linked instead)
+- [x] Export PDF into `report/build/` (`python3 report/make_report.py` → `WireLens_Report_Abdelrhman_Mohamed_231027247.pdf`, 13 pages); every page checked
 - [ ] Tick Phases 8–12 here and add their CHANGELOG entries; open PR #2, CI green, merge
 
 ### Phase 13 — Submit
@@ -513,16 +513,16 @@ Keeping it short: show code as an overview (scroll + one sentence per TODO), don
 8. **Task 4 — Cleartext** — approach · code · output · screenshot · *cleartext vs encrypted, why HTTPS/TLS*
 9. **Testing** — test matrix, `run.sh test` / `verify` results, CI badge/screenshot
 10. **Conclusion** — what was learned
-11. **Appendix** — run instructions, optional `header_forger.py` output, full source of the four task scripts
+11. **Appendix** — run instructions, optional `header_forger.py` output
 
-**As built (WL-RPT-001):** the structured-register layout: cover, summary with the numbers, naming convention (TASK / FIND / REC IDs), an at-a-glance table, then the sections above. Five diagrams (architecture, frame to scale, header chain, checksum trust, capture slots) and all 8 screenshots. Arial throughout (code in Consolas), black only.
+**As built (WL-RPT-001):** the structured-register layout: cover, summary with the numbers, naming convention (TASK / FIND / REC IDs), an at-a-glance table, then the sections above. Five diagrams (architecture, frame to scale, header chain, checksum trust, capture slots) and all 8 screenshots. Arial only, pure black text, no code blocks; the GitHub repository and the Drive recording are linked on the cover and the summary page.
 
 **Must include (from the Classroom brief: written answers, not just output):**
 
 - [x] Task 2: a written explanation of how each header names the next protocol (EtherType `0x0800` → IPv4, protocol `6` → TCP, port `80` → the application)
 - [x] Task 3: what the checksum verifies, what happens when a field is modified (TTL 63 → `0x097d`), and why a valid checksum is not proof of trust
 - [x] Task 4: the exposed credentials found (FTP `USER`/`PASS`, Basic auth → `admin:s3cr3t`, DNS name), cleartext vs encrypted traffic, and why HTTPS/TLS matters
-- [ ] Name and student ID on the cover, plus the recording link — name and ID done; link still to add
+- [x] Name and student ID on the cover, plus the recording link
 - [ ] Ask the TA for the expected recording length (the brief leaves it blank; the plan targets ≈ 8 min)
 
 ### 11.2 PDF tool — options
