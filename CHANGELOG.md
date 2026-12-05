@@ -6,11 +6,11 @@ One entry per phase of [PLAN.md](PLAN.md) §9, newest first. Until Phase 7 (when
 
 On `docs/phase-10-12-report` (PR #2).
 
-- `report/report.html`: the report as WL-RPT-001, in the structured-register layout: cover (name, ID, date, recording link), summary with the numbers, naming convention (TASK / FIND / REC), at-a-glance table, objective, environment, background, one section per task, findings and recommendations, testing, conclusion, references, appendices (how to run, header forger).
+- `report/report.html`: the report as WL-RPT-001, in the structured-register layout: cover (name, ID, date, recording link), summary with the numbers, naming convention (TASK / FIND / REC), at-a-glance table, objective, environment, background, one section per task, findings and recommendations, testing, conclusion, references, appendices (how to run, header forger). Laid out page by page in the technical-notes-pdf style (page badges, section labels, intro boxes, numbered cards, contents with page numbers), monochrome; content unchanged.
 - Five diagrams drawn as SVG: architecture, the frame to scale, the header chain, why a valid checksum isn't trust, and the capture's five slots. All 8 screenshots included.
 - Written answers the brief asks for: how each header names the next protocol (Task 2); what the checksum verifies, the TTL edit and why valid ≠ trustworthy (Task 3); the exposed credentials, cleartext vs encrypted and why TLS matters (Task 4).
 - Styling: Arial only, pure black text (checked in the PDF: one text colour, Arial regular/bold/italic only), A4, footer with name, ID and page numbers. No code blocks, at the student's request: the GitHub repository is linked instead.
-- `report/make_report.py` (standard library): writes `report/build/report.html` and prints `report/build/WireLens_Report_Abdelrhman_Mohamed_231027247.pdf` with headless Chrome or Edge. 13 pages; every page checked.
+- `report/make_report.py` (standard library): writes `report/build/report.html` and prints `report/build/WireLens_Report_Abdelrhman_Mohamed_231027247.pdf` with headless Chrome or Edge, then checks that every page div printed as exactly one page. 17 pages; every page checked.
 - Links on the cover and the summary page: the GitHub repository and the Google Drive recording.
 - `PLAN.md`: Phases 11–12 ticked; §11 records the layout and the HTML → PDF tool actually used; the remaining environment and recording checklists ticked.
 
