@@ -1,0 +1,46 @@
+bash scripts/run.sh doctor     # every line should be [PASS]
+bash scripts/run.sh setup      # creates .venv (once)
+bash scripts/run.sh clean      # empty artifacts/
+bash scripts/run.sh gen        # create the 3 input files
+
+
+3. Run the tasks one by one
+
+
+
+bash scripts/run.sh task1      # Build: 59 bytes, MATCH, IDENTICAL
+bash scripts/run.sh task2      # Parse: both frames, b'hello', padding line
+bash scripts/run.sh task3      # Checksum: 0xf782, 0x087d, 0x0000, 0x097d
+bash scripts/run.sh task4      # Cleartext: credentials + strings cross-check
+bash scripts/run.sh forge      # optional header forger
+
+
+
+
+4. Or run everything in one go
+
+bash scripts/run.sh all        # doctor, gen and all four tasks, with a log in artifacts/logs/
+
+
+
+5. Tests
+
+bash scripts/run.sh test       # 92 tests OK, then what each test file checks
+bash scripts/run.sh verify     # 6 checked, 0 failed
+
+
+
+6. Optional: run the scripts directly, without run.sh
+
+cd ~/wirelens/artifacts
+python3 ../src/make_ref_frame.py
+python3 ../src/make_lab_capture.py
+python3 ../src/build_frame.py
+cmp built_frame.bin ref_frame.bin && echo IDENTICAL
+hexdump -C built_frame.bin
+python3 ../src/parse_frame.py
+python3 ../src/parse_frame.py ref_frame_padded.bin
+python3 ../src/ip_checksum.py
+python3 ../src/payload_harvester.py
+strings -n 4 lab_capture.bin
+cd ..
