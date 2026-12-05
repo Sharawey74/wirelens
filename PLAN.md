@@ -439,7 +439,7 @@ Phases 8 and 9 only run what is already on `main`, and Phase 13 is a tag, so non
 ### Phase 12 — Report PDF (see §11)
 - [x] `report/report.html` following §11.1, in the structured-register layout (WL-RPT-001)
 - [x] Insert outputs, screenshots, explanations, diagrams, and the GitHub and recording links (code blocks left out on request; the repository is linked instead)
-- [x] Export PDF into `report/build/` (`python3 report/make_report.py` → `WireLens_Report_Abdelrhman_Mohamed_231027247.pdf`, 13 pages); every page checked
+- [x] Export PDF into `report/build/` (`python3 report/make_report.py` → `WireLens_Report_Abdelrhman_Mohamed_231027247.pdf`, 17 pages); every page checked, and the builder fails if a page overflows
 - [ ] Tick Phases 8–12 here and add their CHANGELOG entries; open PR #2, CI green, merge
 
 ### Phase 13 — Submit
@@ -515,7 +515,7 @@ Keeping it short: show code as an overview (scroll + one sentence per TODO), don
 10. **Conclusion** — what was learned
 11. **Appendix** — run instructions, optional `header_forger.py` output
 
-**As built (WL-RPT-001):** the structured-register layout: cover, summary with the numbers, naming convention (TASK / FIND / REC IDs), an at-a-glance table, then the sections above. Five diagrams (architecture, frame to scale, header chain, checksum trust, capture slots) and all 8 screenshots. Arial only, pure black text, no code blocks; the GitHub repository and the Drive recording are linked on the cover and the summary page.
+**As built (WL-RPT-001):** the structured-register layout: cover, summary with the numbers, naming convention (TASK / FIND / REC IDs), an at-a-glance table, then the sections above. Five diagrams (architecture, frame to scale, header chain, checksum trust, capture slots) and all 8 screenshots. Arial only, pure black text, no code blocks; the GitHub repository and the Drive recording are linked on the cover and the summary page. Page layout from the technical-notes-pdf style: one A4 page per section block, page badges, section labels, intro boxes, numbered cards for the written answers, a contents table with page numbers; its colour accents replaced by black and grey.
 
 **Must include (from the Classroom brief: written answers, not just output):**
 
