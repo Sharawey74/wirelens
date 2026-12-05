@@ -90,6 +90,15 @@ def main():
                    check=True, capture_output=True)
     print(f"[+] {os.path.relpath(OUT_PDF, ROOT)}  ({os.path.getsize(OUT_PDF):,} bytes)")
 
+    # One <div class="page"> must print as exactly one A4 page. More PDF pages
+    # than page divs means a page overflowed and spilled onto the next sheet.
+    expected = len(re.findall(r'<div class="page[ "]', page))
+    with open(OUT_PDF, "rb") as fh:
+        actual = len(re.findall(rb"/Type\s*/Page[^s]", fh.read()))
+    print(f"    page divs: {expected}, PDF pages: {actual}")
+    if expected and actual != expected:
+        raise SystemExit("[!] a page overflowed — trim its content until the counts match")
+
 
 if __name__ == "__main__":
     sys.exit(main())
