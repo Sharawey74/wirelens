@@ -13,9 +13,10 @@
   }
   @page :first { @bottom-left { content: none; } @bottom-center { content: none; } @bottom-right { content: none; } }
 
-  * { color: #000; }
+  * { color: #000 !important; }
+  a { color: #000 !important; text-decoration: underline; }
   html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.42; margin: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; line-height: 1.5; margin: 0; }
   h1 { font-size: 20pt; margin: 0 0 4pt; }
   h2 { font-size: 13.5pt; margin: 16pt 0 6pt; padding-bottom: 2pt; border-bottom: 1pt solid #000; break-after: avoid; }
   h3 { font-size: 11pt; margin: 11pt 0 4pt; break-after: avoid; }
@@ -25,18 +26,12 @@
   .new-page { break-before: page; }
   .keep { break-inside: avoid; }
 
-  table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 9pt; break-inside: avoid; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 9.5pt; break-inside: avoid; }
   th, td { border: 0.6pt solid #000; padding: 3pt 5pt; text-align: left; vertical-align: top; }
   th { font-weight: bold; }
   td.num, th.num { text-align: right; }
 
-  code { font-family: Consolas, "Courier New", monospace; font-size: 8.8pt; }
-  pre.code { font-family: Consolas, "Courier New", monospace; font-size: 7.9pt; line-height: 1.32;
-             border: 0.6pt solid #000; padding: 5pt 6pt; margin: 4pt 0 8pt;
-             white-space: pre-wrap; word-break: break-all; break-inside: avoid; }
-  pre.code.full { break-inside: auto; font-size: 7.4pt; }
-  .ln { color: #000; opacity: 0.55; }
-  .label { font-size: 8.5pt; font-weight: bold; margin: 6pt 0 1pt; break-after: avoid; }
+  code { font-family: inherit; font-size: inherit; }
 
   figure { margin: 6pt 0 10pt; break-inside: avoid; }
   figure img { width: 100%; border: 0.6pt solid #000; display: block; }
@@ -75,8 +70,8 @@
     <tr><th>Course</th><td>Security in Software Engineering</td></tr>
     <tr><th>Assignment</th><td>Module 1 · Session 1 — Python for network packet analysis and security inspection</td></tr>
     <tr><th>Date</th><td>5 December 2026</td></tr>
-    <tr><th>Recording</th><td>RECORDING_LINK</td></tr>
-    <tr><th>Repository</th><td>github.com/Sharawey74/wirelens (private)</td></tr>
+    <tr><th>Recording</th><td><a href="https://drive.google.com/drive/folders/1zoG5Vyu700tWkDPgziTWLqFVurOR6c2F?usp=drive_link">drive.google.com/drive/folders/1zoG5Vyu700tWkDPgziTWLqFVurOR6c2F</a></td></tr>
+    <tr><th>Repository</th><td><a href="https://github.com/Sharawey74/wirelens">github.com/Sharawey74/wirelens</a> (private)</td></tr>
   </table>
 </section>
 
@@ -84,6 +79,8 @@
 <section class="new-page">
 <h2 style="margin-top:0">Summary</h2>
 <p><b>All four tasks are complete and verified.</b> The hand-built frame matches the reference byte for byte; both frames parse to <code>b'hello'</code>; the IPv4 checksum works out to <code>0x087d</code>; and the capture gives up a username, two passwords and a server name. 92 unit tests pass on Windows, WSL, the Ubuntu VM and CI (Python 3.12 and 3.8). Two protocol weaknesses are shown: a checksum anyone can recompute, and credentials sent in cleartext.</p>
+
+<p><b>Links.</b> Source code: <a href="https://github.com/Sharawey74/wirelens">github.com/Sharawey74/wirelens</a> (private). Recording: <a href="https://drive.google.com/drive/folders/1zoG5Vyu700tWkDPgziTWLqFVurOR6c2F?usp=drive_link">Google Drive folder</a>.</p>
 
 <h3>Contents</h3>
 <ol class="toc">
@@ -102,7 +99,6 @@
   <li>References</li>
   <li>Appendix A — How to run</li>
   <li>Appendix B — Optional header forger</li>
-  <li>Appendix C — Source code</li>
 </ol>
 
 <h2>1. Naming convention</h2>
@@ -264,8 +260,6 @@
   <li><b>Two computed IPv4 fields:</b> <code>version_ihl = (4 &lt;&lt; 4) | 5</code> = <code>0x45</code>, and <code>total_length = 20 + 20 + 5</code> = 45.</li>
   <li><b>Wire order:</b> <code>eth + ip + tcp + PAYLOAD</code>.</li>
 </ol>
-<div class="label">src/build_frame.py — build()</div>
-<!--SNIP:src/build_frame.py:51-83-->
 
 <table>
   <tr><th style="width:30%">Check</th><th>Result</th></tr>
@@ -286,13 +280,7 @@
 <section>
 <h2>7. TASK-02 — Parse the frame</h2>
 <p><b>Goal:</b> decode the frame back into fields, outside-in, and separate the payload from any padding.</p>
-<p><b>Approach:</b> <code>parse_frame.py</code> unpacks each header with the same format strings as Task 1 and follows the chain in Figure 4. The four TODOs completed: split the version/IHL byte; compute where TCP starts and where the IPv4 packet ends; read the TCP data offset and name the flags; slice the payload between the two boundaries.</p>
-<div class="label">src/parse_frame.py — nibble split and the two boundaries (TODO 1, TODO 2)</div>
-<!--SNIP:src/parse_frame.py:68-70-->
-<!--SNIP:src/parse_frame.py:89-90-->
-<div class="label">src/parse_frame.py — TCP header length, flags and payload (TODO 3, TODO 4)</div>
-<!--SNIP:src/parse_frame.py:103-105-->
-<!--SNIP:src/parse_frame.py:152-157-->
+<p><b>Approach:</b> <code>parse_frame.py</code> unpacks each header with the same format strings as Task 1 and follows the chain in Figure 4. The four TODOs completed in the code: split the version/IHL byte; compute where TCP starts and where the IPv4 packet ends; read the TCP data offset and name the flags; slice the payload between the two boundaries.</p>
 
 <table>
   <tr><th style="width:24%">Field</th><th style="width:24%">ref_frame.bin (59 B)</th><th>ref_frame_padded.bin (60 B)</th></tr>
@@ -331,9 +319,6 @@
   <li>Flip every bit of the sum: that is the checksum.</li>
   <li>The receiver adds all ten words <i>including</i> the checksum: a correct header gives <code>0xffff</code>, whose complement is <code>0x0000</code>.</li>
 </ol>
-<div class="label">src/ip_checksum.py — the sum, the checksum and the TTL edit</div>
-<!--SNIP:src/ip_checksum.py:45-65-->
-<!--SNIP:src/ip_checksum.py:117-124-->
 
 <table>
   <tr><th style="width:44%">Step</th><th style="width:16%">Value</th><th>Meaning</th></tr>
@@ -403,10 +388,6 @@
 </figure>
 
 <p><b>Approach:</b> for each slot, <code>carve()</code> reads the IPv4 header (protocol, addresses, total length), reads the two ports, skips the TCP header (data offset × 4) or the fixed 8-byte UDP header, and slices the payload up to <code>14 + total_length</code>. The main loop prints the payload as text, flags <code>USER</code>, <code>PASS</code> and <code>Authorization:</code>, and decodes HTTP Basic credentials, which are only base64.</p>
-<div class="label">src/payload_harvester.py — carve(): ports, payload start and end (TODO 1, TODO 2)</div>
-<!--SNIP:src/payload_harvester.py:52-70-->
-<div class="label">src/payload_harvester.py — decoding HTTP Basic authentication</div>
-<!--SNIP:src/payload_harvester.py:96-104-->
 
 <table>
   <tr><th style="width:9%">Slot</th><th style="width:34%">Flow</th><th>What anyone on the path can read</th></tr>
@@ -508,17 +489,16 @@
 
 <h2>Appendix A — How to run</h2>
 <p>From the repository root on Ubuntu (WSL or VM). <code>run.sh</code> works from any folder; each script reads and writes its <code>.bin</code> files in <code>artifacts/</code>.</p>
-<pre class="code">bash scripts/run.sh doctor     # check Python, the venv and the byte tools
-bash scripts/run.sh setup      # create .venv (optional; standard library only)
-bash scripts/run.sh gen        # write ref_frame.bin, ref_frame_padded.bin, lab_capture.bin
-bash scripts/run.sh task1      # task1 .. task4, plus forge for Appendix B
-bash scripts/run.sh all        # doctor, gen and every task, with a log in artifacts/logs/
-bash scripts/run.sh test       # 92 unit tests, then what each test file checks
-bash scripts/run.sh verify     # compare each task's output with tests/expected/
-
-# one script by hand
-cd artifacts &amp;&amp; python3 ../src/build_frame.py
-cmp built_frame.bin ref_frame.bin &amp;&amp; echo IDENTICAL</pre>
+<table>
+  <tr><th style="width:38%">Command</th><th>What it does</th></tr>
+  <tr><td><code>bash scripts/run.sh doctor</code></td><td>Checks Python, the virtual environment and the byte tools</td></tr>
+  <tr><td><code>bash scripts/run.sh gen</code></td><td>Writes ref_frame.bin, ref_frame_padded.bin and lab_capture.bin into artifacts/</td></tr>
+  <tr><td><code>bash scripts/run.sh task1</code> … <code>task4</code></td><td>Runs one task; <code>forge</code> runs the optional header forger (Appendix B)</td></tr>
+  <tr><td><code>bash scripts/run.sh all</code></td><td>Runs the check, the generators and all four tasks, with a log in artifacts/logs/</td></tr>
+  <tr><td><code>bash scripts/run.sh test</code></td><td>Runs the 92 unit tests, then explains what each test file checks</td></tr>
+  <tr><td><code>bash scripts/run.sh verify</code></td><td>Compares each task's output with the expected output in tests/expected/</td></tr>
+  <tr><td><code>cmp built_frame.bin ref_frame.bin &amp;&amp; echo IDENTICAL</code></td><td>Independent byte-for-byte check of Task 1 (run inside artifacts/)</td></tr>
+</table>
 
 <h2>Appendix B — Optional header forger</h2>
 <p><code>header_forger.py</code> (Home Task) writes four edited copies of the reference frame and checks each one. Three carry a header that verifies perfectly, including one with a spoofed source address: verifying is all a checksum does.</p>
@@ -534,20 +514,6 @@ cmp built_frame.bin ref_frame.bin &amp;&amp; echo IDENTICAL</pre>
   <img src="screenshots/t3-forger.png" alt="header_forger.py output">
   <figcaption><b>Figure 13</b> — <code>bash scripts/run.sh forge</code> in the Ubuntu VM.</figcaption>
 </figure>
-</section>
-
-<!-- ============================== CODE ============================== -->
-<section class="new-page">
-<h2 style="margin-top:0">Appendix C — Source code</h2>
-<p>The four task scripts as submitted. The TA's generators (<code>make_ref_frame.py</code>, <code>make_lab_capture.py</code>) are used unchanged and are not repeated here; <code>signature.py</code> only prints the banner.</p>
-<h3>C.1 src/build_frame.py — TASK-01</h3>
-<!--CODE:src/build_frame.py-->
-<h3>C.2 src/parse_frame.py — TASK-02</h3>
-<!--CODE:src/parse_frame.py-->
-<h3>C.3 src/ip_checksum.py — TASK-03</h3>
-<!--CODE:src/ip_checksum.py-->
-<h3>C.4 src/payload_harvester.py — TASK-04</h3>
-<!--CODE:src/payload_harvester.py-->
 </section>
 
 </body>
