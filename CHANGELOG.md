@@ -2,6 +2,72 @@
 
 One entry per phase of [PLAN.md](PLAN.md) §9, newest first. Until Phase 7 (when CI arrives), phases reach `main` without pull requests, so this file is the record of what each phase delivered and how it was verified.
 
+## Phase 12: Report PDF
+
+On `docs/phase-10-12-report` (PR #2).
+
+- `report/report.html`: the report as WL-RPT-001, in the structured-register layout: cover (name, ID, date, recording link), summary with the numbers, naming convention (TASK / FIND / REC), at-a-glance table, objective, environment, background, one section per task, findings and recommendations, testing, conclusion, references, appendices (how to run, header forger). Laid out page by page in the technical-notes-pdf style (page badges, section labels, intro boxes, numbered cards, contents with page numbers), monochrome; content unchanged.
+- Five diagrams drawn as SVG: architecture, the frame to scale, the header chain, why a valid checksum isn't trust, and the capture's five slots. All 8 screenshots included.
+- Written answers the brief asks for: how each header names the next protocol (Task 2); what the checksum verifies, the TTL edit and why valid ≠ trustworthy (Task 3); the exposed credentials, cleartext vs encrypted and why TLS matters (Task 4).
+- Styling: Arial only, pure black text (checked in the PDF: one text colour, Arial regular/bold/italic only), A4, footer with name, ID and page numbers. No code blocks, at the student's request: the GitHub repository is linked instead.
+- `report/make_report.py` (standard library): writes `report/build/report.html` and prints `report/build/WireLens_Report_Abdelrhman_Mohamed_231027247.pdf` with headless Chrome or Edge, then checks that every page div printed as exactly one page. 17 pages; every page checked.
+- Links on the cover and the summary page: the GitHub repository and the Google Drive recording.
+- `PLAN.md`: Phases 11–12 ticked; §11 records the layout and the HTML → PDF tool actually used; the remaining environment and recording checklists ticked.
+
+## Phase 11: Recording
+
+On `docs/phase-10-12-report` (PR #2).
+
+- `docs/RECORDING_SCRIPT.md`: talking points, commands and time cues per segment.
+- Recorded in the Ubuntu VM with the Windows Snipping Tool. Uploaded to Google Drive; the link is on the report cover.
+- `scripts/run.sh test` now ends with a short note on what each test file checks, for the recording. The exit status is unchanged, so a failing test still fails the command and CI.
+
+## Phase 10: Screenshots
+
+On `docs/phase-10-12-report` (PR #2). Taken in the Ubuntu VM after `clean` and `gen`; saved unedited in `report/screenshots/`. Some keep the VMware window frame, some are the maximised terminal only.
+
+- `env-setup.png`: `doctor`, every line `[PASS]`, Python 3.12.3.
+- `t1-build.png`: banner, `built 59 bytes`, `MATCH`, `IDENTICAL`, the hexdump ending in `hello`.
+- `t2-parse.png`, `t2-parse-padded.png`: all four layers, `b'hello'`, and for the 60-byte frame the padding line.
+- `t3-checksum.png`: `0xf782`, `0x087d`, `0xffff -> 0x0000`, `0x097d`.
+- `t4-harvest.png`: `USER admin`, `PASS Sup3rS3cr3t!`, `decoded credentials: 'admin:s3cr3t'`, `vault.lab.local`, the unreadable TLS slot, and the `strings -n 4` cross-check.
+- Optional: `t3-forger.png` (`forged_spoof.bin`, source `10.0.0.99`, checksum valid) and `tests-pass.png` (`Ran 92 tests … OK`).
+- Every task screenshot carries the banner with name, ID and run timestamp. The `.gitkeep` placeholder is gone.
+- `PLAN.md`: Phase 10 ticked.
+
+## Phase 9: Ubuntu VM verification
+
+No branch and no PR: it ran `main` as-is and found nothing to fix. Recorded on `docs/phase-10-12-report` (PR #2).
+
+- VM: Ubuntu 24.04 in VMware Workstation Pro, Python 3.12.3. Cloned into `~/wirelens` via `gh auth login`.
+- `doctor`: no `[WARN]`/`[FAIL]` (the real `hexdump` and `strings`).
+- `setup` → the project `.venv`.
+- `test` → `Ran 92 tests … OK`.
+- `verify` → `6 checked, 0 failed`.
+- `all`: `MATCH`, `IDENTICAL`, `b'hello'` ×2, `0x097d`, `admin:s3cr3t`, `vault.lab.local`, "all steps that exist ran without errors".
+- Independent tools: `cmp` → `IDENTICAL`. `strings -n 4` → the FTP lines, the HTTP request and Basic header, `vault`, `local`.
+- The lab now passes on all four targets: Windows (Git Bash), WSL, the VM and CI (3.12 + 3.8).
+- Getting the VM usable (now in the PLAN §2.3 pitfalls):
+  - Copied from the hard disk `D:\VM` to the NVMe SSD `C:\VMs\Ubuntu` with robocopy. The copy was verified: 19 files, 9,205,278,095 bytes, identical SHA-256 for every file. `D:\VM` stays as a backup.
+  - Graphics memory cut to 1 GB, 1 × 4 cores, the stale installer drives disconnected.
+  - The forgotten login password was reset from GRUB recovery mode.
+  - A background `unattended-upgrade --download-only` holding the apt lock was stopped.
+- `PLAN.md`: Phase 9 and the "passes on all machines" criterion ticked. The VM is now VMware Workstation Pro, not VirtualBox.
+
+## Phase 8: WSL verification
+
+No branch of its own and no PR: it only ran what's on `main`, and it found nothing to fix. Recorded on `docs/phase-10-12-report` (PR #2).
+
+- WSL Ubuntu 24.04.5, Python 3.12.3. `git clone` into `~/wirelens` at `64bb1a0` (PR #1's merge), signed in through `gh`.
+- `run.sh` kept its execute bit (`./scripts/run.sh` runs directly), and no file came out with CRLF.
+- `doctor`: every line `[PASS]`, with the real `hexdump` and `strings` and no warnings.
+- `setup` created `.venv`, and later runs used it automatically.
+- `test` → `Ran 92 tests … OK`.
+- `verify` → `6 checked, 0 failed`.
+- `all` exit 0, log written: `MATCH`, `IDENTICAL`, `b'hello'` ×2 plus the padding line, `0xf782`/`0x087d`/`0x0000`/`0x097d`, `USER admin`, `PASS Sup3rS3cr3t!`, `admin:s3cr3t`, `vault.lab.local`.
+- Independent tools: `cmp` → `IDENTICAL`. `strings -n 4` lists the FTP lines, the HTTP request and header, and `vault`/`local`. The real `hexdump -C` is byte-identical to the stand-in `run.sh` uses on Windows.
+- Phase 7 closed: CI green on the PR rerun and on `main`. The 3.8 job really ran (`Ran 92 tests … OK`). PR #1 merged with a merge commit, `64bb1a0`.
+
 ## Phase 7: Quality gate and CI
 
 Branch `ci/phase-7-quality-gate`. This is the first phase to reach `main` through a pull request.

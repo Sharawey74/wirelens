@@ -4,7 +4,7 @@
 **Course:** Security in SE (AASTMT) · assigned on Google Classroom
 **Due:** Sunday 6 December 2026 · work is organized by tasks, not by dates
 **Hand-in:** one PDF report + one screen-recording link
-**Plan version:** 4 · **Status:** Phases 0–6 done; Phase 7 (quality gate + CI) is in its first pull request
+**Plan version:** 4 · **Status:** Phases 0–12 done (Phase 7 merged as PR #1); next is PR #2, then Phase 13 (submit)
 
 ---
 
@@ -25,9 +25,9 @@
 - [x] `ip_checksum.py` prints `0xf782`, `0x087d`, `0xffff → 0x0000`, `0x097d`
 - [x] `payload_harvester.py` recovers `USER admin`, `PASS Sup3rS3cr3t!`, `admin:s3cr3t`, shows `vault.lab.local`, and the TLS slot stays unreadable
 - [x] Every task script prints the signature banner (name, ID, live timestamp) — all four tasks and the forger
-- [ ] `scripts/run.sh test` and `scripts/run.sh verify` pass on Windows (Git Bash), WSL and the Ubuntu VM — Git Bash passes; WSL and VM not run yet
-- [ ] Recording 7–10 min (target ≈ 8), with voice, every TA-required segment present, link opens for "anyone with the link"
-- [ ] PDF report with name + ID, all code, outputs, screenshots, explanations and the recording link
+- [x] `scripts/run.sh test` and `scripts/run.sh verify` pass on Windows (Git Bash), WSL and the Ubuntu VM — and in CI on Python 3.12 and 3.8
+- [x] Recording 7–10 min (target ≈ 8), with voice, every TA-required segment present — recorded, uploaded to Google Drive, linked on the report cover
+- [x] PDF report with name + ID, outputs, screenshots, explanations, diagrams, and the GitHub and recording links. No code blocks, by the student's choice: the code is in the linked repository
 - [ ] Submitted on Classroom before Sunday 6 Dec
 
 ---
@@ -64,7 +64,7 @@ Pinned in `.python-version` (`3.12`) and declared in `pyproject.toml` (`requires
 ```
 
 - **WSL:** clone from GitHub into the Linux home (`~/wirelens`), **not** from `/mnt/c/...`. Working on `/mnt/c` is slow and brings back Windows line-ending and permission problems; cloning also rehearses exactly what the VM will do.
-- **Ubuntu VM:** identical steps to WSL. If WSL passes, the VM will too.
+- **Ubuntu VM:** identical steps to WSL. If WSL passes, the VM will too (confirmed in Phases 8–9).
 
 ### 2.3 Pitfalls of this route and their fixes
 
@@ -82,6 +82,9 @@ Pinned in `.python-version` (`3.12`) and declared in `pyproject.toml` (`requires
 | `verify` reports every line as different on Windows | Python writes CRLF to a pipe; golden files are LF | `verify` strips `\r` before `diff` |
 | `python3` opens the Microsoft Store | `python3` on Windows can be the Store stub | `run.sh` runs each candidate before using it, and tries `.venv` first |
 | `bash scripts/run.sh` in PowerShell runs inside WSL | `bash.exe` on the Windows PATH is WSL's | On Windows, run `run.sh` from Git Bash |
+| VM very slow | VM files on a hard disk (`D:`), 8 GB of graphics memory, and WSL2's hypervisor underneath VMware | Copied the VM to the NVMe SSD (robocopy, every file SHA-256-verified); graphics memory 1 GB; 4 cores; `wsl --shutdown` while the VM runs |
+| `apt` waits forever: "Could not get lock … held by unattended-upgr" | A VM booted after months downloads hundreds of updates in the background (`unattended-upgrade --download-only`) | `sudo systemctl stop apt-daily.service apt-daily.timer apt-daily-upgrade.timer`; a download-only run is safe to stop. Never `kill -9` dpkg or delete lock files |
+| VM login password unknown | The VM's and WSL's passwords are separate, each set at install | Power On to Firmware → Exit → hold Shift → GRUB → recovery mode → root shell → `mount -o remount,rw /` → `passwd <user>` |
 
 ---
 
@@ -165,10 +168,11 @@ wirelens/
 │   └── reference/                  the TA's 4 source markdown files, unedited
 │
 └── report/
-    ├── report.md                   report source
+    ├── report.html                 report source (Arial, black; code pulled in from src/ at build time)
+    ├── make_report.py              builds the PDF: fills the code, prints with headless Chrome/Edge
     ├── screenshots/                env-setup.png, t1-build.png, t2-parse.png, t2-parse-padded.png,
-    │                               t3-checksum.png, t4-harvest.png, (t3-forger.png)
-    └── build/                      git-ignored: Packet_Lab_Report_Abdelrhman_Mohamed_231027247.pdf
+    │                               t3-checksum.png, t4-harvest.png, t3-forger.png, tests-pass.png
+    └── build/                      git-ignored: WireLens_Report_Abdelrhman_Mohamed_231027247.pdf
 ```
 
 **Naming decisions**
@@ -243,7 +247,7 @@ Written to the **launcher** skill's preflight and console-output rules, as a bas
 | `run.sh task4` | Payload harvester (+ `strings -n 4` cross-check, stand-in when missing) |
 | `run.sh forge` | Optional `header_forger.py` |
 | `run.sh all` | `doctor → gen → task1 → task2 → task3 → task4`, output also saved to `artifacts/logs/run-<timestamp>.log` |
-| `run.sh test` | `python3 -m unittest discover -s tests -v` |
+| `run.sh test` | `python3 -m unittest discover -s tests -v`, then a short note on what each test file checks |
 | `run.sh verify` | Runs every task, and the forger, with the banner off and `diff`s against `tests/expected/` |
 | `run.sh clean` | Empties `artifacts/` (keeps `.gitkeep`) |
 | `run.sh help` | Usage |
@@ -302,7 +306,7 @@ Tests run the generators in a **temporary folder**, so they never depend on, or 
 | CI | GitHub Actions (`ubuntu-latest`, Python 3.12; `python:3.8-slim` container) | Automatic test run on every push to `main` and every PR |
 | Shell | Bash (`run.sh`) · Git Bash on Windows | Running everything |
 | Linux test OS | WSL with Ubuntu 24.04 | Linux verification before the VM |
-| Final run OS | Ubuntu 24.04 in VirtualBox | Final runs, screenshots, recording |
+| Final run OS | Ubuntu 24.04 in VMware Workstation Pro | Final runs, screenshots, recording |
 | Linux tools | `cmp` (diffutils), `hexdump` (`bsdextrautils`), `strings` (`binutils`), `diff` | Independent checks, golden tests (Git Bash: `run.sh` uses Python stand-ins for `hexdump`/`strings`) |
 | Recording | **Windows Snipping Tool** (see §10) | Screen + voice |
 | Hosting | Google Drive (same account as Classroom) | Recording link |
@@ -316,18 +320,18 @@ Tests run the generators in a **temporary folder**, so they never depend on, or 
 - [x] Python 3.12 — `python3.12 --version` (installed via uv; there is no `py` launcher)
 - [x] Git (includes Git Bash) — `git --version`
 - [x] GitHub account; private repo `wirelens` created; token or `gh` login ready
-- [ ] Snipping Tool up to date (Microsoft Store) — the record button with microphone is available
+- [x] Snipping Tool up to date (Microsoft Store) — the record button with microphone is available
 
 ### WSL
-- [ ] `wsl --install -d Ubuntu-24.04` (if not already installed)
-- [ ] `sudo apt update && sudo apt install -y python3 python3-venv git bsdextrautils binutils diffutils`
-- [ ] `python3 --version` → 3.12.x
-- [ ] Git sign-in ready inside WSL
+- [x] `wsl --install -d Ubuntu-24.04` (if not already installed)
+- [x] `sudo apt update && sudo apt install -y python3 python3-venv git bsdextrautils binutils diffutils`
+- [x] `python3 --version` → 3.12.x
+- [x] Git sign-in ready inside WSL
 
-### Ubuntu VM (later)
-- [ ] Ubuntu 24.04 in VirtualBox, Guest Additions installed; 4 GB RAM / 2 CPUs
-- [ ] Same `apt` packages as WSL
-- [ ] Terminal font 14–16 pt for readable video
+### Ubuntu VM
+- [x] Ubuntu 24.04 in VMware Workstation Pro (`open-vm-tools-desktop`); 4 GB RAM, 1 × 4 cores, 1 GB graphics memory; VM files on the NVMe SSD at `C:\VMs\Ubuntu`
+- [x] Same `apt` packages as WSL, plus `gh` (private-repo clone) and `open-vm-tools-desktop` (copy-paste)
+- [x] Terminal font 14–16 pt for readable video (terminal zoom)
 
 ---
 
@@ -398,43 +402,44 @@ Phases 8 and 9 only run what is already on `main`, and Phase 13 is a tag, so non
 - [x] `run.sh test` — all green (92 tests)
 - [x] `run.sh verify` — no diff (6 golden files)
 - [x] `run.sh all` — completes, log written
-- [ ] `.github/workflows/ci.yml` added (two jobs, see §3.2); push → Actions tab shows green. On the first run, "Lab on Python 3.12" was green (92 tests, 6/6 golden, real `hexdump`/`strings`). "Unit tests on Python 3.8" stopped at run.sh's root refusal (containers run as root), so it now runs as an unprivileged user; green pending the rerun
+- [x] `.github/workflows/ci.yml` added (two jobs, see §3.2); push → Actions tab shows green. On the first run, "Lab on Python 3.12" was green (92 tests, 6/6 golden, real `hexdump`/`strings`). "Unit tests on Python 3.8" stopped at run.sh's root refusal (containers run as root), so it now runs as an unprivileged user. Rerun green on the PR and on `main`: both jobs `Ran 92 tests … OK`, `6 checked, 0 failed`, so Python 3.8 is proven
 - [x] README finished (setup for Windows/WSL/VM, run commands, test commands, CI badge)
-- [ ] Commit `ci: add GitHub Actions`; open PR #1 and merge it (merge commit) once both jobs are green. Opened as PR #1 from `ci/phase-7-quality-gate`
+- [x] Commit `ci: add GitHub Actions`; open PR #1 and merge it (merge commit) once both jobs are green. PR #1 merged as `64bb1a0`
 
 ### Phase 8 — WSL verification
-- [ ] `git clone` into `~/wirelens` (Linux home, not `/mnt/c`)
-- [ ] `bash scripts/run.sh doctor` → all pass
-- [ ] `run.sh setup` → `run.sh test` → `run.sh verify` → `run.sh all`
-- [ ] `cmp` prints `IDENTICAL`; `hexdump -C` and `strings -n 4` show the expected text
-- [ ] Any fix → on Windows: a `fix/<topic>` branch and PR, CI green, merge → `git pull` in WSL
-- [ ] **No PR for this phase.** Results go into PR #2 (PLAN ticks + CHANGELOG)
+- [x] `git clone` into `~/wirelens` (Linux home, not `/mnt/c`). Ubuntu 24.04.5, Python 3.12.3, at `64bb1a0`; `run.sh` kept its execute bit, no CRLF files
+- [x] `bash scripts/run.sh doctor` → all pass (real `hexdump` and `strings`, no warnings)
+- [x] `run.sh setup` → `run.sh test` → `run.sh verify` → `run.sh all`: `.venv` created and picked up, `Ran 92 tests … OK`, `6 checked, 0 failed`, `all` exit 0 with its log
+- [x] `cmp` prints `IDENTICAL`; `hexdump -C` and `strings -n 4` show the expected text. The real `hexdump -C` output is byte-identical to `run.sh`'s Windows stand-in
+- [x] Any fix → on Windows: a `fix/<topic>` branch and PR, CI green, merge → `git pull` in WSL. None needed, so no fix PR
+- [x] **No PR for this phase.** Results go into PR #2 (PLAN ticks + CHANGELOG)
 
-### Phase 9 — Ubuntu VM verification (later)
-- [ ] Same steps as Phase 8 inside the VM
-- [ ] Fresh `run.sh clean && run.sh gen` before screenshots and recording
-- [ ] **No PR for this phase**, same as Phase 8
+### Phase 9 — Ubuntu VM verification
+- [x] Same steps as Phase 8 inside the VM: `doctor` with no warnings, `.venv` after `setup`, `Ran 92 tests … OK`, `6 checked, 0 failed`, `all` with every expected value, `cmp` → `IDENTICAL`, `strings -n 4` as expected
+- [x] Fresh `run.sh clean && run.sh gen` before screenshots and recording
+- [x] **No PR for this phase**, same as Phase 8. Nothing to fix
 
 ### Phase 10 — Screenshots (VM; WSL if the VM isn't ready)
-- [ ] Start branch `docs/phase-10-12-report` from `main`; Phases 10–12 all commit to it (PR #2)
-- [ ] `env-setup.png` — `run.sh doctor` table + `python3 --version`
-- [ ] `t1-build.png` — banner, `MATCH`, `IDENTICAL`
-- [ ] `t2-parse.png` — full parse of `ref_frame.bin`
-- [ ] `t2-parse-padded.png` — padded run with the padding line
-- [ ] `t3-checksum.png` — all four values
-- [ ] `t4-harvest.png` — credentials and decoded Basic auth
-- [ ] *(Optional)* `t3-forger.png`, `tests-pass.png` (`run.sh test`)
-- [ ] Each screenshot shows the banner with name, ID and timestamp
+- [x] Start branch `docs/phase-10-12-report` from `main`; Phases 10–12 all commit to it (PR #2)
+- [x] `env-setup.png` — `run.sh doctor` table + `python3 --version`
+- [x] `t1-build.png` — banner, `MATCH`, `IDENTICAL`
+- [x] `t2-parse.png` — full parse of `ref_frame.bin`
+- [x] `t2-parse-padded.png` — padded run with the padding line
+- [x] `t3-checksum.png` — all four values
+- [x] `t4-harvest.png` — credentials and decoded Basic auth
+- [x] *(Optional)* `t3-forger.png`, `tests-pass.png` (`run.sh test`)
+- [x] Each task screenshot shows the banner with name, ID and timestamp (`doctor` and `test` are not task scripts, so `env-setup.png` and `tests-pass.png` have none)
 
 ### Phase 11 — Recording (see §10)
-- [ ] Write `docs/RECORDING_SCRIPT.md`
-- [ ] Rehearse once; time each segment
-- [ ] Record → review audio and readability → upload to Drive → share "Anyone with the link" → test in a private window
+- [x] Write `docs/RECORDING_SCRIPT.md`
+- [x] Rehearse once; time each segment
+- [x] Record → review audio and readability
+- [x] Upload to Drive → share "Anyone with the link" → put the link on the report cover
 
 ### Phase 12 — Report PDF (see §11)
-- [ ] `report/report.md` following §11.1
-- [ ] Insert code, outputs, screenshots, explanations, recording link
-- [ ] Export PDF into `report/build/`; open and check every page
+- [x] `report/report.html` following §11.1, in the structured-register layout (WL-RPT-001)
+- [x] Insert outputs, screenshots, explanations, diagrams, and the GitHub and recording links (code blocks left out on request; the repository is linked instead)
+- [x] Export PDF into `report/build/` (`python3 report/make_report.py` → `WireLens_Report_Abdelrhman_Mohamed_231027247.pdf`, 17 pages); every page checked, and the builder fails if a page overflows
 - [ ] Tick Phases 8–12 here and add their CHANGELOG entries; open PR #2, CI green, merge
 
 ### Phase 13 — Submit
@@ -486,11 +491,11 @@ Keeping it short: show code as an overview (scroll + one sentence per TODO), don
 6. Upload the MP4 to Google Drive → **Share** → *Anyone with the link* → *Viewer* → copy the link.
 
 ### 10.4 Recording checklist
-- [ ] `run.sh clean && run.sh gen` just before recording
-- [ ] `clear` the terminal before each task
-- [ ] Banner visible at the start of every run
-- [ ] Speak in your own words; don't read the study guide aloud
-- [ ] No tokens, passwords, emails or notifications on screen
+- [x] `run.sh clean && run.sh gen` just before recording
+- [x] `clear` the terminal before each task
+- [x] Banner visible at the start of every run
+- [x] Speak in your own words; don't read the study guide aloud
+- [x] No tokens, passwords, emails or notifications on screen
 
 ---
 
@@ -510,6 +515,16 @@ Keeping it short: show code as an overview (scroll + one sentence per TODO), don
 10. **Conclusion** — what was learned
 11. **Appendix** — run instructions, optional `header_forger.py` output
 
+**As built (WL-RPT-001):** the structured-register layout: cover, summary with the numbers, naming convention (TASK / FIND / REC IDs), an at-a-glance table, then the sections above. Five diagrams (architecture, frame to scale, header chain, checksum trust, capture slots) and all 8 screenshots. Arial only, pure black text, no code blocks; the GitHub repository and the Drive recording are linked on the cover and the summary page. Page layout from the technical-notes-pdf style: one A4 page per section block, page badges, section labels, intro boxes, numbered cards for the written answers, a contents table with page numbers; its colour accents replaced by black and grey.
+
+**Must include (from the Classroom brief: written answers, not just output):**
+
+- [x] Task 2: a written explanation of how each header names the next protocol (EtherType `0x0800` → IPv4, protocol `6` → TCP, port `80` → the application)
+- [x] Task 3: what the checksum verifies, what happens when a field is modified (TTL 63 → `0x097d`), and why a valid checksum is not proof of trust
+- [x] Task 4: the exposed credentials found (FTP `USER`/`PASS`, Basic auth → `admin:s3cr3t`, DNS name), cleartext vs encrypted traffic, and why HTTPS/TLS matters
+- [x] Name and student ID on the cover, plus the recording link
+- [ ] Ask the TA for the expected recording length (the brief leaves it blank; the plan targets ≈ 8 min)
+
 ### 11.2 PDF tool — options
 
 | Option | Pros | Cons |
@@ -517,7 +532,9 @@ Keeping it short: show code as an overview (scroll + one sentence per TODO), don
 | **Markdown → PDF with Pandoc** | Report lives in the repo next to the code; clean code blocks; rebuild any time | One-time install (Pandoc + a PDF engine) |
 | Word / Google Docs → Export PDF | Familiar; easy screenshot placement | Code formatting is manual; lives outside the repo |
 
-**Recommendation:** Markdown → PDF, so the report is rebuilt from the repo after any fix.
+| **HTML → PDF with headless Chrome** (chosen) | No install (Chrome/Edge already present); exact control of Arial, black-only styling and page footers; code pulled from `src/` at build time | Needs a Chromium browser |
+
+**Built with:** `report/report.html` + `report/make_report.py` (standard library), printed by headless Chrome. Rebuild after any fix with `python3 report/make_report.py`.
 
 ---
 
