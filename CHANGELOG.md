@@ -6,12 +6,12 @@ One entry per phase of [PLAN.md](PLAN.md) §9, newest first. Until Phase 7 (when
 
 On `docs/phase-10-12-report` (PR #2).
 
-- `report/report.html`: the report as WL-RPT-001, in the structured-register layout: cover (name, ID, date, recording link), summary with the numbers, naming convention (TASK / FIND / REC), at-a-glance table, objective, environment, background, one section per task, findings and recommendations, testing, conclusion, references, appendices (how to run, header forger, full source).
+- `report/report.html`: the report as WL-RPT-001, in the structured-register layout: cover (name, ID, date, recording link), summary with the numbers, naming convention (TASK / FIND / REC), at-a-glance table, objective, environment, background, one section per task, findings and recommendations, testing, conclusion, references, appendices (how to run, header forger).
 - Five diagrams drawn as SVG: architecture, the frame to scale, the header chain, why a valid checksum isn't trust, and the capture's five slots. All 8 screenshots included.
 - Written answers the brief asks for: how each header names the next protocol (Task 2); what the checksum verifies, the TTL edit and why valid ≠ trustworthy (Task 3); the exposed credentials, cleartext vs encrypted and why TLS matters (Task 4).
-- Styling: Arial throughout (code in Consolas), black only, A4, footer with name, ID and page numbers.
-- `report/make_report.py` (standard library): pulls code excerpts and full scripts from `git HEAD`, writes `report/build/report.html`, prints `report/build/WireLens_Report_Abdelrhman_Mohamed_231027247.pdf` with headless Chrome or Edge. 22 pages: 13 of report, 9 of source code. Every page checked.
-- Still open: the recording link on the cover (`RECORDING_LINK` placeholder).
+- Styling: Arial only, pure black text (checked in the PDF: one text colour, Arial regular/bold/italic only), A4, footer with name, ID and page numbers. No code blocks, at the student's request: the GitHub repository is linked instead.
+- `report/make_report.py` (standard library): writes `report/build/report.html` and prints `report/build/WireLens_Report_Abdelrhman_Mohamed_231027247.pdf` with headless Chrome or Edge. 13 pages; every page checked.
+- Links on the cover and the summary page: the GitHub repository and the Google Drive recording.
 - `PLAN.md`: Phases 11–12 ticked; §11 records the layout and the HTML → PDF tool actually used; the remaining environment and recording checklists ticked.
 
 ## Phase 11: Recording
@@ -19,7 +19,7 @@ On `docs/phase-10-12-report` (PR #2).
 On `docs/phase-10-12-report` (PR #2).
 
 - `docs/RECORDING_SCRIPT.md`: talking points, commands and time cues per segment.
-- Recorded in the Ubuntu VM with the Windows Snipping Tool. Upload to Drive and the share link are still to do.
+- Recorded in the Ubuntu VM with the Windows Snipping Tool. Uploaded to Google Drive; the link is on the report cover.
 - `scripts/run.sh test` now ends with a short note on what each test file checks, for the recording. The exit status is unchanged, so a failing test still fails the command and CI.
 
 ## Phase 10: Screenshots
