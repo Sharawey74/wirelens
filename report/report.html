@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WL-RPT-001 — WireLens: Byte-Level Packet Analysis Lab</title>
+<style>
+  @page {
+    size: A4;
+    margin: 17mm 17mm 18mm 17mm;
+    @bottom-left  { content: "WL-RPT-001 · WireLens"; font: 8pt Arial, sans-serif; color: #000; }
+    @bottom-center { content: "Abdelrhman Mohamed · ID 231027247"; font: 8pt Arial, sans-serif; color: #000; }
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8pt Arial, sans-serif; color: #000; }
+  }
+  @page :first { @bottom-left { content: none; } @bottom-center { content: none; } @bottom-right { content: none; } }
+
+  * { color: #000; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.42; margin: 0; }
+  h1 { font-size: 20pt; margin: 0 0 4pt; }
+  h2 { font-size: 13.5pt; margin: 16pt 0 6pt; padding-bottom: 2pt; border-bottom: 1pt solid #000; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 11pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 6pt; }
+  ul, ol { margin: 0 0 6pt; padding-left: 16pt; }
+  li { margin-bottom: 2pt; }
+  .new-page { break-before: page; }
+  .keep { break-inside: avoid; }
+
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 9pt; break-inside: avoid; }
+  th, td { border: 0.6pt solid #000; padding: 3pt 5pt; text-align: left; vertical-align: top; }
+  th { font-weight: bold; }
+  td.num, th.num { text-align: right; }
+
+  code { font-family: Consolas, "Courier New", monospace; font-size: 8.8pt; }
+  pre.code { font-family: Consolas, "Courier New", monospace; font-size: 7.9pt; line-height: 1.32;
+             border: 0.6pt solid #000; padding: 5pt 6pt; margin: 4pt 0 8pt;
+             white-space: pre-wrap; word-break: break-all; break-inside: avoid; }
+  pre.code.full { break-inside: auto; font-size: 7.4pt; }
+  .ln { color: #000; opacity: 0.55; }
+  .label { font-size: 8.5pt; font-weight: bold; margin: 6pt 0 1pt; break-after: avoid; }
+
+  figure { margin: 6pt 0 10pt; break-inside: avoid; }
+  figure img { width: 100%; border: 0.6pt solid #000; display: block; }
+  figure svg { width: 100%; height: auto; display: block; }
+  figcaption { font-size: 8.5pt; margin-top: 3pt; }
+
+  .callout { border: 1pt solid #000; padding: 5pt 8pt; margin: 6pt 0 9pt; break-inside: avoid; }
+  .callout p:last-child { margin-bottom: 0; }
+
+  /* cover */
+  .cover { height: 255mm; display: flex; flex-direction: column; justify-content: center; }
+  .cover .kicker { font-size: 11pt; letter-spacing: 0.5pt; margin-bottom: 26pt; }
+  .cover .docid { font-size: 11pt; font-weight: bold; margin-bottom: 6pt; }
+  .cover h1 { font-size: 26pt; line-height: 1.15; margin-bottom: 8pt; }
+  .cover .sub { font-size: 12pt; margin-bottom: 30pt; }
+  .cover table { font-size: 10.5pt; width: 78%; }
+  .cover th { width: 30%; }
+  .cover .rule { border-top: 2pt solid #000; margin: 0 0 18pt; width: 78%; }
+
+  .toc { columns: 2; column-gap: 18pt; font-size: 9.5pt; padding-left: 14pt; }
+  svg text { font-family: Arial, Helvetica, sans-serif; fill: #000; }
+</style>
+</head>
+<body>
+
+<!-- ============================== COVER ============================== -->
+<section class="cover">
+  <div class="kicker">SECURITY IN SOFTWARE ENGINEERING · AASTMT</div>
+  <div class="docid">WL-RPT-001</div>
+  <h1>WireLens: Byte-Level<br>Packet Analysis Lab</h1>
+  <div class="sub">Building, parsing and inspecting Ethernet / IPv4 / TCP frames as raw bytes</div>
+  <div class="rule"></div>
+  <table>
+    <tr><th>Student</th><td>Abdelrhman Mohamed</td></tr>
+    <tr><th>Student ID</th><td>231027247</td></tr>
+    <tr><th>Course</th><td>Security in Software Engineering</td></tr>
+    <tr><th>Assignment</th><td>Module 1 · Session 1 — Python for network packet analysis and security inspection</td></tr>
+    <tr><th>Date</th><td>5 December 2026</td></tr>
+    <tr><th>Recording</th><td>RECORDING_LINK</td></tr>
+    <tr><th>Repository</th><td>github.com/Sharawey74/wirelens (private)</td></tr>
+  </table>
+</section>
+
+<!-- ============================== SUMMARY ============================== -->
+<section class="new-page">
+<h2 style="margin-top:0">Summary</h2>
+<p><b>All four tasks are complete and verified.</b> The hand-built frame matches the reference byte for byte; both frames parse to <code>b'hello'</code>; the IPv4 checksum works out to <code>0x087d</code>; and the capture gives up a username, two passwords and a server name. 92 unit tests pass on Windows, WSL, the Ubuntu VM and CI (Python 3.12 and 3.8). Two protocol weaknesses are shown: a checksum anyone can recompute, and credentials sent in cleartext.</p>
+
+<h3>Contents</h3>
+<ol class="toc">
+  <li>Naming convention</li>
+  <li>At a glance</li>
+  <li>Objective</li>
+  <li>Environment and architecture</li>
+  <li>Background: the frame</li>
+  <li>TASK-01 — Build the frame</li>
+  <li>TASK-02 — Parse the frame</li>
+  <li>TASK-03 — IPv4 checksum</li>
+  <li>TASK-04 — Cleartext payloads</li>
+  <li>Security findings and recommendations</li>
+  <li>Testing and verification</li>
+  <li>Conclusion</li>
+  <li>References</li>
+  <li>Appendix A — How to run</li>
+  <li>Appendix B — Optional header forger</li>
+  <li>Appendix C — Source code</li>
+</ol>
+
+<h2>1. Naming convention</h2>
+<table>
+  <tr><th style="width:16%">Part</th><th style="width:28%">Values</th><th>Meaning</th></tr>
+  <tr><td>TASK-NN</td><td>TASK-01 … TASK-04</td><td>The four required lab tasks: Build, Parse, Checksum, Cleartext</td></tr>
+  <tr><td>FIND-NN</td><td>FIND-01, FIND-02</td><td>A security weakness the tasks demonstrate (in the protocols, not in the code)</td></tr>
+  <tr><td>REC-NN</td><td>REC-01 … REC-03</td><td>A recommended countermeasure; each closes one finding</td></tr>
+</table>
+<ul>
+  <li><b>Result:</b> <i>Pass</i> = the output equals the value the TA's guide expects, exactly.</li>
+  <li><b>Severity:</b> <i>High</i> = an attacker on the network path can exploit it with no special access.</li>
+</ul>
+
+<h2>2. At a glance</h2>
+<table>
+  <tr><th style="width:11%">ID</th><th style="width:17%">Item</th><th>Key result</th><th style="width:10%">Result</th><th style="width:13%">Links to</th></tr>
+  <tr><td>TASK-01</td><td>Build the frame</td><td>59 bytes built; <code>MATCH</code> with <code>ref_frame.bin</code>; <code>cmp</code> → <code>IDENTICAL</code></td><td>Pass</td><td>§6</td></tr>
+  <tr><td>TASK-02</td><td>Parse the frame</td><td>All four layers decoded; <code>b'hello'</code> from both files; 1 padding byte flagged</td><td>Pass</td><td>§7</td></tr>
+  <tr><td>TASK-03</td><td>IPv4 checksum</td><td><code>0xf782</code> → <code>0x087d</code>; receiver <code>0x0000</code>; TTL 63 → <code>0x097d</code>, valid again</td><td>Pass</td><td>FIND-01</td></tr>
+  <tr><td>TASK-04</td><td>Cleartext payloads</td><td><code>USER admin</code>, <code>PASS Sup3rS3cr3t!</code>, <code>admin:s3cr3t</code>, <code>vault.lab.local</code>; TLS slot unreadable</td><td>Pass</td><td>FIND-02</td></tr>
+  <tr><td>FIND-01</td><td>Checksum ≠ trust</td><td>Anyone who edits a header can recompute a valid checksum</td><td>High</td><td>REC-01</td></tr>
+  <tr><td>FIND-02</td><td>Cleartext credentials</td><td>FTP, HTTP Basic and DNS expose secrets to anyone on the path</td><td>High</td><td>REC-02, REC-03</td></tr>
+</table>
+
+<h2>3. Objective</h2>
+<p>Use Python's standard library to work with network frames as raw bytes, without the operating system decoding them first:</p>
+<ul>
+  <li><b>Build</b> an Ethernet + IPv4 + TCP frame with <code>struct.pack</code> until it matches a reference file exactly.</li>
+  <li><b>Parse</b> it back outside-in, following the field in each header that names the next layer.</li>
+  <li><b>Compute and verify</b> the IPv4 header checksum by hand, and show what it does not protect.</li>
+  <li><b>Carve</b> application payloads out of a capture and show what cleartext protocols expose.</li>
+</ul>
+<p>The lab is offline: two generator scripts from the TA write the bytes to files, and every task script only reads files. Nothing is sent or captured on a real network, and nothing needs root.</p>
+</section>
+
+<!-- ============================== ENVIRONMENT ============================== -->
+<section>
+<h2>4. Environment and architecture</h2>
+<table>
+  <tr><th style="width:24%">Item</th><th>Detail</th></tr>
+  <tr><td>Language</td><td>Python 3.12 (runs on any Python ≥ 3.8); standard library only, nothing to install</td></tr>
+  <tr><td>Development</td><td>Windows 11 (Git Bash), WSL Ubuntu 24.04</td></tr>
+  <tr><td>Final runs</td><td>Ubuntu 24.04 in VMware Workstation Pro: all screenshots and the recording</td></tr>
+  <tr><td>Independent checks</td><td><code>cmp</code>, <code>hexdump -C</code>, <code>strings -n 4</code> (standard Linux tools)</td></tr>
+  <tr><td>Runner</td><td><code>scripts/run.sh</code>: one entry point for setup, generation, the four tasks, tests and golden-output checks</td></tr>
+  <tr><td>CI</td><td>GitHub Actions on every push and pull request: Python 3.12 and Python 3.8</td></tr>
+</table>
+
+<figure>
+<svg viewBox="0 0 700 372" xmlns="http://www.w3.org/2000/svg" font-size="11">
+  <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#000"/></marker></defs>
+  <g fill="#fff" stroke="#000" stroke-width="1">
+    <rect x="120" y="8" width="200" height="38" rx="3"/><rect x="390" y="8" width="200" height="38" rx="3"/>
+    <rect x="30" y="92" width="190" height="38"/><rect x="245" y="92" width="200" height="38"/><rect x="470" y="92" width="200" height="38"/>
+    <rect x="10" y="176" width="160" height="46" rx="3" stroke-width="1.6"/><rect x="186" y="176" width="160" height="46" rx="3" stroke-width="1.6"/>
+    <rect x="362" y="176" width="160" height="46" rx="3" stroke-width="1.6"/><rect x="538" y="176" width="160" height="46" rx="3" stroke-width="1.6"/>
+    <rect x="10" y="258" width="688" height="34"/>
+    <rect x="10" y="320" width="220" height="44" stroke-dasharray="4 3"/><rect x="242" y="320" width="220" height="44" stroke-dasharray="4 3"/><rect x="474" y="320" width="224" height="44" stroke-dasharray="4 3"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="220" y="25" font-weight="bold">make_ref_frame.py</text><text x="220" y="39" font-size="9.5">TA generator, unchanged</text>
+    <text x="490" y="25" font-weight="bold">make_lab_capture.py</text><text x="490" y="39" font-size="9.5">TA generator, unchanged</text>
+    <text x="125" y="115">ref_frame.bin · 59 B</text>
+    <text x="345" y="115">ref_frame_padded.bin · 60 B</text>
+    <text x="570" y="115">lab_capture.bin · 640 B</text>
+    <text x="90" y="195" font-weight="bold">build_frame.py</text><text x="90" y="211" font-size="9.5">TASK-01 · Build</text>
+    <text x="266" y="195" font-weight="bold">parse_frame.py</text><text x="266" y="211" font-size="9.5">TASK-02 · Parse</text>
+    <text x="442" y="195" font-weight="bold">ip_checksum.py</text><text x="442" y="211" font-size="9.5">TASK-03 · Checksum</text>
+    <text x="618" y="195" font-weight="bold">payload_harvester.py</text><text x="618" y="211" font-size="9.5">TASK-04 · Cleartext</text>
+    <text x="354" y="279">Terminal output · every run framed by the signature.py banner (name · ID · run time)</text>
+    <text x="120" y="338" font-weight="bold">scripts/run.sh</text><text x="120" y="354" font-size="9.5">gen · task1–4 · test · verify · all</text>
+    <text x="352" y="338" font-weight="bold">tests/</text><text x="352" y="354" font-size="9.5">92 unit tests · 6 golden outputs</text>
+    <text x="586" y="338" font-weight="bold">CI (GitHub Actions)</text><text x="586" y="354" font-size="9.5">Python 3.12 and 3.8 on every PR</text>
+    <text x="22" y="154" font-size="9" text-anchor="start">compare + cmp</text>
+  </g>
+  <g stroke="#000" stroke-width="1" marker-end="url(#a1)" fill="none">
+    <line x1="200" y1="46" x2="140" y2="91"/><line x1="245" y1="46" x2="330" y2="91"/><line x1="490" y1="46" x2="560" y2="91"/>
+    <line x1="110" y1="130" x2="90" y2="175"/><line x1="140" y1="130" x2="250" y2="175"/><line x1="170" y1="130" x2="430" y2="175"/>
+    <line x1="330" y1="130" x2="280" y2="175"/><line x1="590" y1="130" x2="615" y2="175"/>
+    <line x1="90" y1="222" x2="90" y2="257"/><line x1="266" y1="222" x2="266" y2="257"/><line x1="442" y1="222" x2="442" y2="257"/><line x1="618" y1="222" x2="618" y2="257"/>
+  </g>
+</svg>
+<figcaption><b>Figure 1</b> — Architecture: the TA's generators write three input files; each task script reads them and prints its result under the student banner. The dashed row is the tooling that runs and checks everything.</figcaption>
+</figure>
+
+<figure>
+  <img src="screenshots/env-setup.png" alt="run.sh doctor in the Ubuntu VM">
+  <figcaption><b>Figure 2</b> — <code>bash scripts/run.sh doctor</code> in the Ubuntu VM: Python 3.12.3, the virtual environment and every byte tool report <code>[PASS]</code>.</figcaption>
+</figure>
+</section>
+
+<!-- ============================== BACKGROUND ============================== -->
+<section>
+<h2>5. Background: the frame</h2>
+<p>A frame is a run of bytes at fixed offsets. Each layer wraps the next, like envelopes inside envelopes, and every multi-byte field is in <b>network byte order</b> (big-endian, written <code>!</code> in <code>struct</code> format strings).</p>
+
+<figure>
+<svg viewBox="0 0 700 150" xmlns="http://www.w3.org/2000/svg" font-size="11">
+  <defs><pattern id="h1" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#000" stroke-width="1"/></pattern></defs>
+  <g stroke="#000" stroke-width="1.2" fill="#fff">
+    <rect x="20" y="48" width="154" height="48"/><rect x="174" y="48" width="220" height="48"/>
+    <rect x="394" y="48" width="220" height="48"/><rect x="614" y="48" width="55" height="48" stroke-width="2"/>
+    <rect x="669" y="48" width="11" height="48" fill="url(#h1)" stroke-dasharray="3 2"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="97" y="70" font-weight="bold">Ethernet</text><text x="97" y="86" font-size="9.5">14 B · MACs, EtherType</text>
+    <text x="284" y="70" font-weight="bold">IPv4 header</text><text x="284" y="86" font-size="9.5">20 B · addresses, TTL, checksum</text>
+    <text x="504" y="70" font-weight="bold">TCP header</text><text x="504" y="86" font-size="9.5">20 B · ports, seq, flags</text>
+    <text x="641" y="70" font-weight="bold">hello</text><text x="641" y="86" font-size="9.5">5 B</text>
+  </g>
+  <g font-size="9.5" text-anchor="middle">
+    <text x="20" y="110">0</text><text x="174" y="110">14</text><text x="394" y="110">34</text><text x="614" y="110">54</text><text x="662" y="110">59</text><text x="684" y="110">60</text>
+  </g>
+  <path d="M174,40 V32 H669 V40" fill="none" stroke="#000"/>
+  <text x="421" y="26" text-anchor="middle" font-size="10">IPv4 total length = 45 bytes (offsets 14 to 59)</text>
+  <text x="20" y="136" font-size="10">ref_frame.bin = 59 bytes. ref_frame_padded.bin = 60 bytes: one Ethernet padding byte (hatched) after the packet ends.</text>
+</svg>
+<figcaption><b>Figure 3</b> — The reference frame, to scale: 14 + 20 + 20 + 5 = 59 bytes. The IPv4 total length, not the file size, marks where the packet ends.</figcaption>
+</figure>
+
+<table>
+  <tr><th style="width:13%">Layer</th><th style="width:10%">Bytes</th><th>Fields used in this lab</th><th style="width:27%">Names the next layer with</th></tr>
+  <tr><td>Ethernet</td><td>0–13</td><td>destination MAC, source MAC, EtherType</td><td>EtherType <code>0x0800</code> → IPv4</td></tr>
+  <tr><td>IPv4</td><td>14–33</td><td>version/IHL <code>0x45</code>, total length 45, TTL 64, checksum <code>0x087d</code>, 10.0.0.4 → 10.0.2.5</td><td>protocol <code>6</code> → TCP</td></tr>
+  <tr><td>TCP</td><td>34–53</td><td>ports 50000 → 80, sequence, acknowledgment, data offset 5, flags <code>0x18</code> (ACK+PSH)</td><td>destination port <code>80</code> → HTTP</td></tr>
+  <tr><td>Payload</td><td>54–58</td><td><code>b'hello'</code></td><td>—</td></tr>
+</table>
+
+<figure>
+<svg viewBox="0 0 700 92" xmlns="http://www.w3.org/2000/svg" font-size="11">
+  <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#000"/></marker></defs>
+  <g fill="#fff" stroke="#000" stroke-width="1.2">
+    <rect x="8" y="16" width="140" height="54" rx="3"/><rect x="190" y="16" width="140" height="54" rx="3"/>
+    <rect x="372" y="16" width="140" height="54" rx="3"/><rect x="554" y="16" width="140" height="54" rx="3"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="78" y="38" font-weight="bold">Ethernet</text><text x="78" y="56" font-size="10">EtherType 0x0800</text>
+    <text x="260" y="38" font-weight="bold">IPv4</text><text x="260" y="56" font-size="10">protocol 6</text>
+    <text x="442" y="38" font-weight="bold">TCP</text><text x="442" y="56" font-size="10">destination port 80</text>
+    <text x="624" y="38" font-weight="bold">Application</text><text x="624" y="56" font-size="10">b'hello'</text>
+    <text x="169" y="86" font-size="9">means IPv4</text><text x="351" y="86" font-size="9">means TCP</text><text x="533" y="86" font-size="9">means HTTP</text>
+  </g>
+  <g stroke="#000" stroke-width="1.2" marker-end="url(#a2)"><line x1="148" y1="43" x2="189" y2="43"/><line x1="330" y1="43" x2="371" y2="43"/><line x1="512" y1="43" x2="553" y2="43"/></g>
+</svg>
+<figcaption><b>Figure 4</b> — The header chain: each header carries one field that says what comes next, so a parser follows those fields from the outside in.</figcaption>
+</figure>
+
+<p><b>Two bit operations</b> appear in every task. One byte can hold two 4-bit fields (nibbles): <code>(4 &lt;&lt; 4) | 5</code> packs version 4 and IHL 5 into <code>0x45</code>; <code>0x45 &gt;&gt; 4</code> and <code>0x45 &amp; 0x0F</code> split it again. IHL and the TCP data offset count 4-byte words, so 5 means 20 bytes.</p>
+</section>
+
+<!-- ============================== TASK 1 ============================== -->
+<section>
+<h2>6. TASK-01 — Build the frame</h2>
+<p><b>Goal:</b> build the 59-byte reference frame by hand and prove it is identical to <code>ref_frame.bin</code>.</p>
+<p><b>Approach:</b> <code>build_frame.py</code> builds inside-out with one <code>struct.pack</code> per header. The three TODOs completed:</p>
+<ol>
+  <li><b>TCP header</b> with <code>!HHLLBBHHH</code>: two ports (<code>H</code> = 2 bytes), sequence and acknowledgment (<code>L</code> = 4 bytes), data offset and flags (<code>B</code> = 1 byte), then window, checksum and urgent pointer.</li>
+  <li><b>Two computed IPv4 fields:</b> <code>version_ihl = (4 &lt;&lt; 4) | 5</code> = <code>0x45</code>, and <code>total_length = 20 + 20 + 5</code> = 45.</li>
+  <li><b>Wire order:</b> <code>eth + ip + tcp + PAYLOAD</code>.</li>
+</ol>
+<div class="label">src/build_frame.py — build()</div>
+<!--SNIP:src/build_frame.py:51-83-->
+
+<table>
+  <tr><th style="width:30%">Check</th><th>Result</th></tr>
+  <tr><td>Frame length</td><td><code>[*] built 59 bytes</code> (14 + 20 + 20 + 5)</td></tr>
+  <tr><td>Script's own comparison</td><td><code>[+] MATCH: built_frame.bin is byte-for-byte identical to ref_frame.bin</code></td></tr>
+  <tr><td>Independent tool</td><td><code>cmp built_frame.bin ref_frame.bin &amp;&amp; echo IDENTICAL</code> → <code>IDENTICAL</code></td></tr>
+  <tr><td>Hexdump</td><td>4 rows of 16 bytes, ending in <code>|..oi..hello|</code></td></tr>
+</table>
+
+<figure>
+  <img src="screenshots/t1-build.png" alt="Task 1 output in the Ubuntu VM">
+  <figcaption><b>Figure 5</b> — TASK-01 in the Ubuntu VM: banner, 59 bytes, <code>MATCH</code>, <code>IDENTICAL</code> from <code>cmp</code>, and the hexdump ending in <code>hello</code>.</figcaption>
+</figure>
+<p><b>What it shows:</b> a frame is nothing but fields at fixed offsets. Getting one value, size or byte order wrong would break the match at a known offset, and the script reports that offset.</p>
+</section>
+
+<!-- ============================== TASK 2 ============================== -->
+<section>
+<h2>7. TASK-02 — Parse the frame</h2>
+<p><b>Goal:</b> decode the frame back into fields, outside-in, and separate the payload from any padding.</p>
+<p><b>Approach:</b> <code>parse_frame.py</code> unpacks each header with the same format strings as Task 1 and follows the chain in Figure 4. The four TODOs completed: split the version/IHL byte; compute where TCP starts and where the IPv4 packet ends; read the TCP data offset and name the flags; slice the payload between the two boundaries.</p>
+<div class="label">src/parse_frame.py — nibble split and the two boundaries (TODO 1, TODO 2)</div>
+<!--SNIP:src/parse_frame.py:68-70-->
+<!--SNIP:src/parse_frame.py:89-90-->
+<div class="label">src/parse_frame.py — TCP header length, flags and payload (TODO 3, TODO 4)</div>
+<!--SNIP:src/parse_frame.py:103-105-->
+<!--SNIP:src/parse_frame.py:152-157-->
+
+<table>
+  <tr><th style="width:24%">Field</th><th style="width:24%">ref_frame.bin (59 B)</th><th>ref_frame_padded.bin (60 B)</th></tr>
+  <tr><td>EtherType</td><td><code>0x0800</code> → IPv4</td><td>same</td></tr>
+  <tr><td>IPv4 version / IHL</td><td>4 / 5 → 20-byte header</td><td>same</td></tr>
+  <tr><td>Total length</td><td>45</td><td>45</td></tr>
+  <tr><td>Protocol · TTL</td><td>6 → TCP · 64</td><td>same</td></tr>
+  <tr><td>Ports · flags</td><td>50000 → 80 · <code>0x18</code> ACK+PSH</td><td>same</td></tr>
+  <tr><td>Payload</td><td><code>[54:59]</code> 5 bytes: <code>b'hello'</code></td><td><code>[54:59]</code> 5 bytes: <code>b'hello'</code></td></tr>
+  <tr><td>Padding</td><td>none</td><td>1 trailing byte at <code>[59:60]</code> is padding, not payload</td></tr>
+</table>
+
+<div class="callout">
+<p><b>How each header names the next protocol.</b> The Ethernet header's EtherType <code>0x0800</code> says an IPv4 packet follows. The IPv4 header's protocol field <code>6</code> says a TCP segment follows, and IHL says where it starts (byte 34). TCP's destination port <code>80</code> names the receiving application (HTTP), and its data offset says where the payload starts (byte 54).</p>
+<p><b>Why padding is not payload.</b> Ethernet may add filler bytes after the packet, so the file can be longer than the packet. The parser ends the payload at <code>14 + total_length</code> = 59, never at the file size, so the 60th byte is reported as padding.</p>
+</div>
+
+<figure>
+  <img src="screenshots/t2-parse.png" alt="Task 2 parse of ref_frame.bin">
+  <figcaption><b>Figure 6</b> — TASK-02 on <code>ref_frame.bin</code>: all four layers and the payload <code>b'hello'</code>.</figcaption>
+</figure>
+<figure>
+  <img src="screenshots/t2-parse-padded.png" alt="Task 2 parse of ref_frame_padded.bin">
+  <figcaption><b>Figure 7</b> — TASK-02 on <code>ref_frame_padded.bin</code>: 60 bytes captured, the same <code>b'hello'</code>, and the padding line.</figcaption>
+</figure>
+</section>
+
+<!-- ============================== TASK 3 ============================== -->
+<section>
+<h2>8. TASK-03 — IPv4 checksum</h2>
+<p><b>Goal:</b> compute the IPv4 header checksum by hand, verify it as a receiver does, then edit the header and show the checksum still passes.</p>
+<p><b>Algorithm</b> (RFC 1071, one's-complement sum):</p>
+<ol>
+  <li>Set the checksum field (header bytes 10–11) to <code>00 00</code>.</li>
+  <li>Add the 20-byte header as ten 16-bit words; fold any carry back into the low 16 bits.</li>
+  <li>Flip every bit of the sum: that is the checksum.</li>
+  <li>The receiver adds all ten words <i>including</i> the checksum: a correct header gives <code>0xffff</code>, whose complement is <code>0x0000</code>.</li>
+</ol>
+<div class="label">src/ip_checksum.py — the sum, the checksum and the TTL edit</div>
+<!--SNIP:src/ip_checksum.py:45-65-->
+<!--SNIP:src/ip_checksum.py:117-124-->
+
+<table>
+  <tr><th style="width:44%">Step</th><th style="width:16%">Value</th><th>Meaning</th></tr>
+  <tr><td>Sum of the ten words, checksum zeroed</td><td><code>0xf782</code></td><td>the running total ends here</td></tr>
+  <tr><td>Computed checksum (complement)</td><td><code>0x087d</code></td><td>equals the value carried in the packet → match</td></tr>
+  <tr><td>Receiver's sum over the whole header</td><td><code>0xffff</code> → <code>0x0000</code></td><td>header is valid</td></tr>
+  <tr><td>TTL lowered 64 → 63, checksum recomputed</td><td><code>0x097d</code></td><td>the edited header is <b>valid again</b></td></tr>
+</table>
+
+<figure>
+  <img src="screenshots/t3-checksum.png" alt="Task 3 output in the Ubuntu VM">
+  <figcaption><b>Figure 8</b> — TASK-03: the word table with its running sum, the four expected values, and the edited header passing the receiver's check.</figcaption>
+</figure>
+
+<figure>
+<svg viewBox="0 0 700 120" xmlns="http://www.w3.org/2000/svg" font-size="11">
+  <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#000"/></marker></defs>
+  <g fill="#fff" stroke="#000" stroke-width="1.2">
+    <rect x="8" y="10" width="190" height="72" rx="3"/><rect x="255" y="10" width="190" height="72" rx="3" stroke-width="2"/><rect x="502" y="10" width="190" height="72" rx="3"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="103" y="30" font-weight="bold">Sender</text><text x="103" y="49">TTL 64</text><text x="103" y="66">checksum 0x087d</text>
+    <text x="350" y="30" font-weight="bold">Anyone on the path</text><text x="350" y="49">sets TTL 63</text><text x="350" y="66">recomputes 0x097d</text>
+    <text x="597" y="30" font-weight="bold">Receiver</text><text x="597" y="49">sum 0xffff → 0x0000</text><text x="597" y="66">accepts: "valid"</text>
+    <text x="350" y="108" font-size="10">No key is involved, so the receiver cannot tell the original header from the edited one.</text>
+  </g>
+  <g stroke="#000" stroke-width="1.2" marker-end="url(#a3)"><line x1="198" y1="46" x2="254" y2="46"/><line x1="445" y1="46" x2="501" y2="46"/></g>
+</svg>
+<figcaption><b>Figure 9</b> — Why a valid checksum is not proof of trust (FIND-01).</figcaption>
+</figure>
+
+<div class="callout">
+<p><b>What the checksum verifies.</b> Only that the header's bytes still agree with the checksum next to them, so it catches accidental damage in transit, such as a flipped bit.</p>
+<p><b>What happens when a field changes.</b> Lowering the TTL to 63 makes the old checksum wrong; recomputing gives <code>0x097d</code>, and the receiver accepts the edited header. Routers do exactly this at every hop.</p>
+<p><b>Why valid ≠ trustworthy.</b> The checksum is public arithmetic with no secret key. Anyone who edits a header can recompute it, so it proves nothing about who wrote the bytes. Appendix B shows the same with a spoofed source address.</p>
+</div>
+</section>
+
+<!-- ============================== TASK 4 ============================== -->
+<section>
+<h2>9. TASK-04 — Cleartext payloads</h2>
+<p><b>Goal:</b> read every application payload out of a small capture and show what cleartext protocols reveal.</p>
+<p><b>The capture:</b> <code>lab_capture.bin</code> is 640 bytes: five 128-byte slots, each holding one frame followed by unused slack.</p>
+
+<figure>
+<svg viewBox="0 0 700 196" xmlns="http://www.w3.org/2000/svg" font-size="10.5">
+  <defs><pattern id="h2" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#000" stroke-width="0.8"/></pattern></defs>
+  <g text-anchor="end">
+    <text x="146" y="27">slot 0 · FTP :21</text><text x="146" y="61">slot 1 · FTP :21</text><text x="146" y="95">slot 2 · HTTP :80</text>
+    <text x="146" y="129">slot 3 · DNS :53 (UDP)</text><text x="146" y="163">slot 4 · HTTPS :443</text>
+  </g>
+  <g stroke="#000" stroke-width="1">
+    <rect x="154" y="12" width="264" height="22" fill="#fff"/><rect x="418" y="12" width="248" height="22" fill="url(#h2)"/>
+    <rect x="154" y="46" width="292" height="22" fill="#fff"/><rect x="446" y="46" width="220" height="22" fill="url(#h2)"/>
+    <rect x="154" y="80" width="464" height="22" fill="#fff"/><rect x="618" y="80" width="48" height="22" fill="url(#h2)"/>
+    <rect x="154" y="114" width="300" height="22" fill="#fff"/><rect x="454" y="114" width="212" height="22" fill="url(#h2)"/>
+    <rect x="154" y="148" width="364" height="22" fill="#fff" stroke-width="2"/><rect x="518" y="148" width="148" height="22" fill="url(#h2)"/>
+  </g>
+  <g>
+    <text x="162" y="27">66 B · USER admin</text><text x="162" y="61">73 B · PASS Sup3rS3cr3t!</text>
+    <text x="162" y="95">116 B · GET /admin + Authorization: Basic …</text><text x="162" y="129">75 B · query vault.lab.local</text>
+    <text x="162" y="163">91 B · encrypted, unreadable</text>
+  </g>
+  <text x="154" y="190" font-size="9.5">Each bar is one 128-byte slot to scale: white = the frame, hatched = slack the harvester never reads.</text>
+</svg>
+<figcaption><b>Figure 10</b> — Layout of <code>lab_capture.bin</code>: 5 slots, 5 frames, 4 of them readable.</figcaption>
+</figure>
+
+<p><b>Approach:</b> for each slot, <code>carve()</code> reads the IPv4 header (protocol, addresses, total length), reads the two ports, skips the TCP header (data offset × 4) or the fixed 8-byte UDP header, and slices the payload up to <code>14 + total_length</code>. The main loop prints the payload as text, flags <code>USER</code>, <code>PASS</code> and <code>Authorization:</code>, and decodes HTTP Basic credentials, which are only base64.</p>
+<div class="label">src/payload_harvester.py — carve(): ports, payload start and end (TODO 1, TODO 2)</div>
+<!--SNIP:src/payload_harvester.py:52-70-->
+<div class="label">src/payload_harvester.py — decoding HTTP Basic authentication</div>
+<!--SNIP:src/payload_harvester.py:96-104-->
+
+<table>
+  <tr><th style="width:9%">Slot</th><th style="width:34%">Flow</th><th>What anyone on the path can read</th></tr>
+  <tr><td>0</td><td>10.0.0.4:50101 → 10.0.0.9:21 TCP</td><td>FTP username: <code>USER admin</code></td></tr>
+  <tr><td>1</td><td>10.0.0.4:50101 → 10.0.0.9:21 TCP</td><td>FTP password: <code>PASS Sup3rS3cr3t!</code></td></tr>
+  <tr><td>2</td><td>10.0.0.4:50102 → 10.0.0.9:80 TCP</td><td><code>Authorization: Basic YWRtaW46czNjcjN0</code> → decoded <code>admin:s3cr3t</code></td></tr>
+  <tr><td>3</td><td>10.0.0.4:50103 → 10.0.0.53:53 UDP</td><td>DNS query for <code>vault.lab.local</code>: where the user is going</td></tr>
+  <tr><td>4</td><td>10.0.0.4:50104 → 10.0.0.9:443 TCP</td><td>Nothing: TLS-encrypted bytes</td></tr>
+</table>
+
+<figure>
+  <img src="screenshots/t4-harvest.png" alt="Task 4 output in the Ubuntu VM">
+  <figcaption><b>Figure 11</b> — TASK-04: the five slots, the credential warnings, the decoded Basic credentials, and the <code>strings -n 4</code> cross-check finding the same secrets with no parsing at all.</figcaption>
+</figure>
+
+<div class="callout">
+<p><b>Cleartext vs encrypted.</b> Slots 0–3 carry their data as plain bytes, so one recording of the network gives an attacker a username, two passwords and the server they belong to. Base64 is an encoding, not encryption. Slot 4 carries the same kind of traffic over TLS and is unreadable noise.</p>
+<p><b>Why HTTPS/TLS matters.</b> TLS encrypts the payload and authenticates the server, so a listener sees only addresses and ports. Credentials must never cross a network without it.</p>
+</div>
+</section>
+
+<!-- ============================== FINDINGS ============================== -->
+<section>
+<h2>10. Security findings and recommendations</h2>
+<p>Both weaknesses are in the protocols themselves, not in the lab code.</p>
+
+<h3>FIND-01 — A valid checksum is not proof of trust</h3>
+<ul>
+  <li><b>Weakness:</b> the IPv4 checksum detects accidental damage only; it has no key.</li>
+  <li><b>Evidence:</b> TASK-03 (TTL 63 → <code>0x097d</code>, valid) and Appendix B (spoofed source <code>10.0.0.99</code> → <code>0x081e</code>, valid).</li>
+  <li><b>Severity:</b> High — any on-path device can alter and re-validate a header.</li>
+  <li><b>Closed by:</b> REC-01.</li>
+</ul>
+
+<h3>FIND-02 — Credentials and names travel in cleartext</h3>
+<ul>
+  <li><b>Weakness:</b> FTP, HTTP Basic over plain HTTP, and classic DNS send their data unencrypted.</li>
+  <li><b>Evidence:</b> TASK-04 slots 0–3; <code>strings -n 4</code> finds the same secrets without parsing.</li>
+  <li><b>Severity:</b> High — passive listening is enough; no special access is needed.</li>
+  <li><b>Closed by:</b> REC-02, REC-03.</li>
+</ul>
+
+<h3>Recommendations</h3>
+<table>
+  <tr><th style="width:9%">ID</th><th>Action</th><th style="width:13%">Closes</th><th style="width:27%">Example</th></tr>
+  <tr><td>REC-01</td><td>Protect integrity and origin with cryptography (a keyed MAC or signature), never with a plain checksum</td><td>FIND-01</td><td>IPsec AH/ESP; TLS record MACs</td></tr>
+  <tr><td>REC-02</td><td>Encrypt every login and data transfer in transit</td><td>FIND-02</td><td>SFTP or FTPS instead of FTP; HTTPS (TLS 1.3) instead of HTTP</td></tr>
+  <tr><td>REC-03</td><td>Encrypt name lookups so destinations are not exposed</td><td>FIND-02</td><td>DNS over TLS or DNS over HTTPS</td></tr>
+</table>
+
+<!-- ============================== TESTING ============================== -->
+<h2>11. Testing and verification</h2>
+<p>Every result in this report is checked automatically. Unit tests run each script in a temporary folder, so <code>artifacts/</code> is never touched; golden files hold each task's exact expected output with the banner switched off.</p>
+<table>
+  <tr><th style="width:30%">Test file</th><th class="num" style="width:9%">Tests</th><th>What it checks</th></tr>
+  <tr><td>test_generators.py</td><td class="num">16</td><td>Input files: 59 B, 60 B (last byte 00), 640 B with frames of 66/73/116/75/91 B</td></tr>
+  <tr><td>test_build_frame.py</td><td class="num">12</td><td>Frame equals <code>ref_frame.bin</code>; length 59; key bytes 0x45, 45, 0x50, 0x18; <code>MATCH</code></td></tr>
+  <tr><td>test_parse_frame.py</td><td class="num">18</td><td><code>parse_ipv4</code> returns (6, 34, 59); <code>b'hello'</code> in both files; padding note; ACK+PSH; failure paths</td></tr>
+  <tr><td>test_ip_checksum.py</td><td class="num">16</td><td><code>0xf782</code>, <code>0x087d</code>, <code>0x0000</code>, <code>0x097d</code>; output equals the guide line by line</td></tr>
+  <tr><td>test_header_forger.py</td><td class="num">10</td><td>Forged files and their verdicts; output equals the Home Task's</td></tr>
+  <tr><td>test_payload_harvester.py</td><td class="num">20</td><td>Slot summaries; credentials found; <code>admin:s3cr3t</code>; slot 4 has no marker; output equals the Home Task's</td></tr>
+  <tr><td><b>Total</b></td><td class="num"><b>92</b></td><td>plus <code>run.sh verify</code>: 6 golden outputs compared, 0 failed</td></tr>
+</table>
+<table>
+  <tr><th style="width:42%">Platform</th><th>Unit tests</th><th>Golden outputs</th></tr>
+  <tr><td>Windows 11 (Git Bash), Python 3.12</td><td>Ran 92 tests · OK</td><td>6 checked, 0 failed</td></tr>
+  <tr><td>WSL Ubuntu 24.04, Python 3.12</td><td>Ran 92 tests · OK</td><td>6 checked, 0 failed</td></tr>
+  <tr><td>Ubuntu 24.04 VM (VMware), Python 3.12.3</td><td>Ran 92 tests · OK</td><td>6 checked, 0 failed</td></tr>
+  <tr><td>CI: GitHub Actions, Python 3.12 and 3.8</td><td>Ran 92 tests · OK</td><td>6 checked, 0 failed</td></tr>
+</table>
+<figure>
+  <img src="screenshots/tests-pass.png" alt="Unit tests passing in the Ubuntu VM">
+  <figcaption><b>Figure 12</b> — <code>bash scripts/run.sh test</code> in the Ubuntu VM: the last tests and <code>Ran 92 tests … OK</code>.</figcaption>
+</figure>
+</section>
+
+<!-- ============================== CONCLUSION ============================== -->
+<section>
+<h2>12. Conclusion</h2>
+<ul>
+  <li>A network frame is only bytes at agreed offsets. With <code>struct</code>, a format string per header and two nibble operations, any layer can be built or read exactly.</li>
+  <li>Parsing is a chain: each header names the next one and says how long it is, and lengths come from the headers, never from the file size.</li>
+  <li>The IPv4 checksum detects accidents, not attackers. Integrity against a person needs a key.</li>
+  <li>Cleartext protocols hand over credentials to anyone who can read the traffic. Encryption in transit (TLS) is the fix, as the unreadable slot 4 shows.</li>
+</ul>
+
+<h2>13. References</h2>
+<ol>
+  <li>TA material: <i>Module 1 · Session 1 — Practical Guide</i> (Exercises 1–3) and <i>Home Task</i> (Task 4 and the header forger); <i>Module 0 · Session 5</i> Python reference.</li>
+  <li>RFC 791 — Internet Protocol (IPv4 header, TTL, header checksum).</li>
+  <li>RFC 9293 — Transmission Control Protocol (header, flags, data offset).</li>
+  <li>RFC 768 — User Datagram Protocol.</li>
+  <li>RFC 1071 — Computing the Internet Checksum.</li>
+  <li>RFC 1035 — Domain Names (DNS message format).</li>
+  <li>RFC 7617 — The "Basic" HTTP Authentication Scheme.</li>
+  <li>RFC 8446 — Transport Layer Security (TLS) 1.3.</li>
+  <li>IEEE 802.3 — Ethernet (minimum frame size and padding).</li>
+</ol>
+
+<h2>Appendix A — How to run</h2>
+<p>From the repository root on Ubuntu (WSL or VM). <code>run.sh</code> works from any folder; each script reads and writes its <code>.bin</code> files in <code>artifacts/</code>.</p>
+<pre class="code">bash scripts/run.sh doctor     # check Python, the venv and the byte tools
+bash scripts/run.sh setup      # create .venv (optional; standard library only)
+bash scripts/run.sh gen        # write ref_frame.bin, ref_frame_padded.bin, lab_capture.bin
+bash scripts/run.sh task1      # task1 .. task4, plus forge for Appendix B
+bash scripts/run.sh all        # doctor, gen and every task, with a log in artifacts/logs/
+bash scripts/run.sh test       # 92 unit tests, then what each test file checks
+bash scripts/run.sh verify     # compare each task's output with tests/expected/
+
+# one script by hand
+cd artifacts &amp;&amp; python3 ../src/build_frame.py
+cmp built_frame.bin ref_frame.bin &amp;&amp; echo IDENTICAL</pre>
+
+<h2>Appendix B — Optional header forger</h2>
+<p><code>header_forger.py</code> (Home Task) writes four edited copies of the reference frame and checks each one. Three carry a header that verifies perfectly, including one with a spoofed source address: verifying is all a checksum does.</p>
+<table>
+  <tr><th>File</th><th>Change</th><th>Checksum</th><th>Verdict</th></tr>
+  <tr><td>ref_frame.bin</td><td>the frame as captured</td><td><code>0x087d</code></td><td>valid</td></tr>
+  <tr><td>forged_ttl.bin</td><td>TTL 64 → 63, checksum fixed</td><td><code>0x097d</code></td><td>valid</td></tr>
+  <tr><td>forged_sloppy.bin</td><td>source → 10.0.0.99, checksum left stale</td><td><code>0x087d</code></td><td>INVALID</td></tr>
+  <tr><td>forged_spoof.bin</td><td>source → 10.0.0.99, checksum recomputed</td><td><code>0x081e</code></td><td>valid</td></tr>
+  <tr><td>forged_length.bin</td><td>payload extended, total length stale</td><td><code>0x087d</code></td><td>valid</td></tr>
+</table>
+<figure>
+  <img src="screenshots/t3-forger.png" alt="header_forger.py output">
+  <figcaption><b>Figure 13</b> — <code>bash scripts/run.sh forge</code> in the Ubuntu VM.</figcaption>
+</figure>
+</section>
+
+<!-- ============================== CODE ============================== -->
+<section class="new-page">
+<h2 style="margin-top:0">Appendix C — Source code</h2>
+<p>The four task scripts as submitted. The TA's generators (<code>make_ref_frame.py</code>, <code>make_lab_capture.py</code>) are used unchanged and are not repeated here; <code>signature.py</code> only prints the banner.</p>
+<h3>C.1 src/build_frame.py — TASK-01</h3>
+<!--CODE:src/build_frame.py-->
+<h3>C.2 src/parse_frame.py — TASK-02</h3>
+<!--CODE:src/parse_frame.py-->
+<h3>C.3 src/ip_checksum.py — TASK-03</h3>
+<!--CODE:src/ip_checksum.py-->
+<h3>C.4 src/payload_harvester.py — TASK-04</h3>
+<!--CODE:src/payload_harvester.py-->
+</section>
+
+</body>
+</html>
