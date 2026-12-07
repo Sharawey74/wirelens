@@ -1,141 +1,112 @@
-# WireLens: Byte-Level Packet Analysis Lab
+<div align="center">
+
+# WireLens
+
+**Byte-level packet analysis lab: build, parse and inspect network frames as raw bytes.**
 
 [![CI](https://github.com/Sharawey74/wirelens/actions/workflows/ci.yml/badge.svg)](https://github.com/Sharawey74/wirelens/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.8%2B%20(3.12)-3776AB?logo=python&logoColor=white)
+![Dependencies](https://img.shields.io/badge/dependencies-stdlib%20only-success)
+![Platforms](https://img.shields.io/badge/runs%20on-Windows%20%7C%20WSL%20%7C%20Ubuntu-informational)
 
-Security in Software Engineering (AASTMT). Python scripts that build, parse and
-inspect network frames as raw bytes, and demonstrate two protocol weaknesses:
-a forgeable IPv4 checksum and credentials sent in cleartext.
+</div>
 
-**Student:** Abdelrhman Mohamed · **ID:** 231027247
+---
+
+## Overview
+
+WireLens is a Security in Software Engineering lab (AASTMT). It works below the
+level of packet-capture libraries: every Ethernet, IPv4 and TCP header is
+assembled and decoded by hand with `struct`, then checked against reference
+files with independent Linux tools.
+
+It also shows two classic protocol weaknesses:
+
+- **The IPv4 checksum is not a security control.** A header with a forged
+  source address still passes it.
+- **Cleartext protocols leak credentials.** FTP and HTTP Basic logins are read
+  straight out of a capture, while the TLS payload stays unreadable.
 
 ## Tasks
 
-| # | Task | What it shows |
-|---|------|---------------|
-| 1 | **Build** | Assemble an Ethernet + IPv4 + TCP frame byte by byte and match a reference file |
-| 2 | **Parse** | Decode the same frame outside-in, header by header, and spot Ethernet padding |
-| 3 | **Checksum** | Compute and verify the IPv4 header checksum, and show that a valid checksum is not proof of trust |
-| 4 | **Cleartext** | Carve payloads from a fake capture and recover plaintext credentials; the TLS slot stays unreadable |
+| # | Task | Script | Result |
+|---|------|--------|--------|
+| 1 | **Build** | `build_frame.py` | Ethernet + IPv4 + TCP frame assembled byte by byte; `cmp` reports it identical to the reference |
+| 2 | **Parse** | `parse_frame.py` | Frame decoded outside-in, header by header; Ethernet padding detected in the 60-byte capture |
+| 3 | **Checksum** | `ip_checksum.py` | One's-complement checksum computed and verified; TTL change shown to alter it |
+| 4 | **Cleartext** | `payload_harvester.py` | Payloads carved from a 5-packet capture; `USER` / `PASS` and Basic auth recovered |
+| ★ | **Forge** (optional) | `header_forger.py` | Spoofed source IP with a recomputed, valid checksum |
 
-## Requirements
+## Quick start
 
-- Python 3.12 (any Python ≥ 3.8 works)
-- Standard library only, nothing to install
-- Linux tools for the independent byte checks: `cmp`, `hexdump`, `strings`
-  (Git Bash has no `hexdump`; `run.sh` then uses a Python stand-in with identical output)
+Python 3.8+ and the standard library only; nothing to install.
 
-## Layout
-
-```
-wirelens/
-├── PLAN.md               project plan, phases and checklists
-├── CHANGELOG.md          what each phase delivered and how it was verified
-├── README.md
-├── SECURITY.md           lab-only scope and safe-use rules
-├── pyproject.toml        project metadata (no dependencies)
-├── requirements.txt      standard library only
-├── CLAUDE.md             rules for the coding assistant in this repo
-├── .github/workflows/    CI: ci.yml runs the lab on every push to main and every PR
-├── src/                  generators (TA's code, unchanged), signature.py, the four task scripts,
-│                         header_forger.py (optional demo)
-├── tests/                unit tests and golden outputs in tests/expected/
-├── scripts/              run.sh runner
-├── artifacts/            generated .bin files and logs (git-ignored)
-├── docs/                 the TA's reference files (docs/reference/)
-└── report/               report source, screenshots, built PDF (git-ignored)
-```
-
-## Setup
-
-### Windows
-
-Use `python3.12`, not plain `python` (which may be an older version).
-
-```powershell
-git clone https://github.com/<your-account>/wirelens.git
+```bash
+git clone https://github.com/Sharawey74/wirelens.git
 cd wirelens
-python3.12 -m venv .venv
-.venv\Scripts\Activate.ps1
-python --version   # 3.12.x
+bash scripts/run.sh doctor    # check Python, venv and byte tools
+bash scripts/run.sh setup     # create .venv
+bash scripts/run.sh all       # generate inputs, run tasks 1-4, save a log
 ```
 
-Then run everything from **Git Bash** (see [Run](#run)).
+> On Windows, run the commands in **Git Bash** (in PowerShell, `bash` starts WSL).
 
-### WSL (Ubuntu 24.04)
+## Runner commands
 
-Clone into the Linux home (`~/wirelens`), not under `/mnt/c`.
+| Command | What it does |
+|---------|--------------|
+| `doctor` | Checks Python, venv, `git`, `cmp`, `diff`, `hexdump`, `strings` |
+| `setup` | Creates `.venv`; later runs pick it up automatically |
+| `gen` | Writes the reference frames and lab capture into `artifacts/` |
+| `task1` … `task4`, `forge` | Runs one task with its independent cross-check |
+| `all` | Full run, logged to `artifacts/logs/` |
+| `test` | Unit tests (`unittest`) |
+| `verify` | Diffs every task's output against golden files |
+| `clean` | Empties `artifacts/` |
 
-```bash
-sudo apt update && sudo apt install -y python3 python3-venv git bsdextrautils binutils diffutils
-git clone https://github.com/<your-account>/wirelens.git ~/wirelens
-cd ~/wirelens
-bash scripts/run.sh doctor   # every line should read [PASS]
-bash scripts/run.sh setup    # creates .venv
+Set `NO_COLOR=1` to turn colour off, `PYTHON=python3.12` to force an
+interpreter, or `PACKET_LAB_NO_BANNER=1` to hide the signature banner.
+
+## Project structure
+
+```text
+wirelens/
+├── src/                 task scripts, generators and the signature banner
+├── tests/               unit tests and golden outputs (tests/expected/)
+├── scripts/run.sh       single entry point for every command
+├── artifacts/           generated .bin files and run logs (git-ignored)
+├── report/              report source, screenshots and PDF builder
+├── docs/reference/      lab guides from the course
+└── .github/workflows/   CI pipeline
 ```
 
-### Ubuntu VM
+## Testing and CI
 
-Same steps as WSL. Before screenshots or a recording, start from fresh files:
-`bash scripts/run.sh clean && bash scripts/run.sh gen`.
+- **Unit tests** run every script in a temporary folder and check fields,
+  checksums and recovered credentials against the course guides.
+- **Golden outputs** compare each task's console output line by line.
+- **GitHub Actions** runs on every push and pull request, in two jobs:
+  the full lab on Python 3.12, and the unit tests on Python 3.8 to prove the
+  minimum version.
 
-## Run
+## Security note
 
-Everything goes through `scripts/run.sh`, which works from any folder. On
-Windows, run it in **Git Bash**: in PowerShell, `bash` starts WSL instead.
-
-```bash
-bash scripts/run.sh doctor    # check Python, venv and the byte tools
-bash scripts/run.sh setup     # create .venv (later runs use it automatically)
-bash scripts/run.sh gen       # write the .bin files into artifacts/
-bash scripts/run.sh task1     # task1..task4, plus forge for the optional demo
-bash scripts/run.sh all       # doctor, gen, task1-4, with a log in artifacts/logs/
-bash scripts/run.sh test      # unit tests
-bash scripts/run.sh verify    # compare each task's output with tests/expected/
-bash scripts/run.sh clean     # empty artifacts/
-bash scripts/run.sh help      # every command
-```
-
-Each task prints a banner with the student's name, ID and a live timestamp. Set
-`PACKET_LAB_NO_BANNER=1` to turn it off. `PYTHON=python3.12` forces an interpreter,
-and `NO_COLOR=1` turns colour off.
-
-To run one script by hand, run it from `artifacts/`, because the scripts read and
-write their `.bin` files in the current folder:
-
-```bash
-cd artifacts
-python3 ../src/make_ref_frame.py
-python3 ../src/build_frame.py
-```
-
-## Tests
-
-```bash
-bash scripts/run.sh test      # python3 -m unittest discover -s tests -v
-bash scripts/run.sh verify    # golden-output diff, banner off
-```
-
-- **Unit tests** (`tests/test_*.py`) run the generators in a temporary folder and
-  never touch `artifacts/`. Where a guide prints the expected output, the test reads
-  it from `docs/reference/` directly.
-- **`verify`** runs each task with the banner off and diffs it against
-  `tests/expected/`.
-- **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every push
-  to `main` and every pull request, in two jobs:
-  - **Lab on Python 3.12:** `doctor`, `test`, `verify` and `all` on Ubuntu, with the
-    run log kept as an artifact.
-  - **Unit tests on Python 3.8:** `test` and `verify` in the official 3.8 image, to
-    prove the `>= 3.8` minimum.
+All captures are generated locally, and every credential in them is a fake lab
+value. Nothing is sniffed from a network interface and nothing is sent. The
+runner refuses to run as root. See [SECURITY.md](SECURITY.md).
 
 ## Documentation
 
-- [PLAN.md](PLAN.md): project plan, environment decisions, phases and their checklists
+- [PLAN.md](PLAN.md): phases, environment decisions and checklists
 - [CHANGELOG.md](CHANGELOG.md): what each phase delivered and how it was verified
-- `STUDY_GUIDE.md`: background and a walkthrough of every task. A personal study
-  file, kept local and git-ignored, so it isn't in the repository
 - [SECURITY.md](SECURITY.md): scope and safe-use rules
 
-## Academic integrity
+---
 
-This is individual coursework for the Security in SE course. The repository is
-private and stays private until grading ends. Please do not copy or redistribute it.
+<div align="center">
+
+**Abdelrhman Mohamed** · Security in Software Engineering · AASTMT
+
+<sub>Individual coursework. Please don't copy or redistribute it.</sub>
+
+</div>
